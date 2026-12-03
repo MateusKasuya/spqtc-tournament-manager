@@ -12,7 +12,7 @@ import { writeRankingPoints, type ScoredParticipant } from "@/db/ledger/ranking-
 // rodando é sempre false, mesmo que posições tenham mudado.
 export async function applyPayoutPositions(
   tx: LedgerExecutor,
-  tournament: Pick<typeof tournaments.$inferSelect, "id" | "tournamentType" | "status">,
+  tournament: Pick<typeof tournaments.$inferSelect, "id" | "tournamentType" | "status" | "pointsMultiplierHundredths">,
   payouts: { playerId: number; position: number }[]
 ) {
   const tournamentParticipants = await tx

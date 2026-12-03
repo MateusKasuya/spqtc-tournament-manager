@@ -1,6 +1,7 @@
 import { pgTable, serial, integer, text, boolean, timestamp, uuid, index } from "drizzle-orm/pg-core";
 import { seasons } from "./seasons";
 import { users } from "./users";
+import { DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS } from "../../lib/points-table";
 
 export const tournaments = pgTable("tournaments", {
   id: serial("id").primaryKey(),
@@ -22,6 +23,9 @@ export const tournaments = pgTable("tournaments", {
   maxRebuys: integer("max_rebuys").notNull().default(0),
   allowAddon: boolean("allow_addon").notNull().default(false),
   rankingFeeAmount: integer("ranking_fee_amount").notNull().default(0),
+  pointsMultiplierHundredths: integer("points_multiplier_hundredths")
+    .notNull()
+    .default(DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS),
   currentBlindLevel: integer("current_blind_level").notNull().default(0),
   timerRunning: boolean("timer_running").notNull().default(false),
   timerRemainingSecs: integer("timer_remaining_secs"),

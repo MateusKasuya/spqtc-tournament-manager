@@ -93,6 +93,7 @@ CREATE TABLE "tournaments" (
 	"max_rebuys" integer DEFAULT 0 NOT NULL,
 	"allow_addon" boolean DEFAULT false NOT NULL,
 	"ranking_fee_amount" integer DEFAULT 0 NOT NULL,
+	"points_multiplier_hundredths" integer DEFAULT 100 NOT NULL,
 	"current_blind_level" integer DEFAULT 0 NOT NULL,
 	"timer_running" boolean DEFAULT false NOT NULL,
 	"timer_remaining_secs" integer,

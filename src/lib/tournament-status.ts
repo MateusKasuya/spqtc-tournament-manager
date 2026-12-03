@@ -30,8 +30,8 @@ export const STATUS_RULES = {
     allowed: ["pending", "running"],
     error: "Estruturas so podem ser editadas com o torneio pendente ou rodando",
   },
-  // Dados do torneio: nome, data, temporada, limite de Rebuys e permissao de
-  // add-on.
+  // Dados do torneio: nome, data, temporada, limite de Rebuys, permissao de
+  // add-on e Multiplicador de pontos.
   tournamentData: {
     allowed: ["pending", "running"],
     error: "Torneio so pode ser editado com o torneio pendente ou rodando",

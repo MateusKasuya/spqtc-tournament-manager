@@ -9,7 +9,7 @@ export type ScoredParticipant = Pick<typeof participants.$inferSelect, "id" | "p
 
 export async function writeRankingPoints(
   tx: LedgerExecutor,
-  tournament: Pick<typeof tournaments.$inferSelect, "id" | "tournamentType">,
+  tournament: Pick<typeof tournaments.$inferSelect, "id" | "tournamentType" | "pointsMultiplierHundredths">,
   participantsToScore: ScoredParticipant[]
 ) {
   if (participantsToScore.length === 0) return;
@@ -18,7 +18,11 @@ export async function writeRankingPoints(
       ? await countKnockoutsByEliminator(tx, tournament.id)
       : new Map<number, number>();
   for (const p of participantsToScore) {
-    const points = rankingPoints(p.finishPosition, knockoutsByPlayer.get(p.playerId) ?? 0);
+    const points = rankingPoints(
+      p.finishPosition,
+      knockoutsByPlayer.get(p.playerId) ?? 0,
+      tournament.pointsMultiplierHundredths
+    );
     await tx.update(participants).set({ pointsEarned: points.toFixed(2) }).where(eq(participants.id, p.id));
   }
 }

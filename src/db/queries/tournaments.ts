@@ -14,6 +14,7 @@ export async function getTournaments() {
       buyInAmount: tournaments.buyInAmount,
       seasonId: tournaments.seasonId,
       seasonName: seasons.name,
+      pointsMultiplierHundredths: tournaments.pointsMultiplierHundredths,
     })
     .from(tournaments)
     .leftJoin(seasons, eq(tournaments.seasonId, seasons.id))

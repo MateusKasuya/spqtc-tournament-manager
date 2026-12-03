@@ -18,6 +18,7 @@ import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Plus } from "lucide-react";
 import { SeasonFormDialog } from "./season-form-dialog";
 import { CHIP_FIELDS, type EditLocks } from "@/lib/tournament-edit";
+import { DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS } from "@/lib/points-table";
 
 interface Season {
   id: number;
@@ -46,12 +47,18 @@ interface TournamentFormProps {
     rankingFeeAmount: number;
     tournamentType?: string;
     bountyPercentage?: number;
+    pointsMultiplierHundredths?: number;
   };
 }
 
-/** Formata centavos para exibição em reais (ex: 5000 → "50.00") */
-function centsToReais(cents: number): string {
-  return (cents / 100).toFixed(2);
+/** Centésimos em decimal para o campo (5000 → "50.00", 150 → "1.50"). */
+function hundredthsToDecimal(hundredths: number): string {
+  return (hundredths / 100).toFixed(2);
+}
+
+/** Valor decimal digitado ("50,00", "1.5") em centésimos (5000, 150). */
+function toHundredths(value: string): number {
+  return Math.round(parseFloat(value.replace(",", ".")) * 100);
 }
 
 const NO_LOCKS: EditLocks = { chips: false, entryRules: false, addonAmount: false, addonChips: false };
@@ -104,16 +111,20 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
     String(initialData && initialData.maxRebuys > 0 ? initialData.maxRebuys : 2)
   );
   const [buyInAmount, setBuyInAmount] = useState(
-    initialData ? centsToReais(initialData.buyInAmount) : "50.00"
+    initialData ? hundredthsToDecimal(initialData.buyInAmount) : "50.00"
   );
   const [rebuyAmount, setRebuyAmount] = useState(
-    initialData ? centsToReais(initialData.rebuyAmount) : "30.00"
+    initialData ? hundredthsToDecimal(initialData.rebuyAmount) : "30.00"
   );
   const [addonAmount, setAddonAmount] = useState(
-    initialData ? centsToReais(initialData.addonAmount) : "30.00"
+    initialData ? hundredthsToDecimal(initialData.addonAmount) : "30.00"
   );
   const [rankingFeeAmount, setRankingFeeAmount] = useState(
-    initialData ? centsToReais(initialData.rankingFeeAmount) : "20.00"
+    initialData ? hundredthsToDecimal(initialData.rankingFeeAmount) : "20.00"
+  );
+
+  const [pointsMultiplier, setPointsMultiplier] = useState(
+    hundredthsToDecimal(initialData?.pointsMultiplierHundredths ?? DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS)
   );
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -132,7 +143,7 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
     for (const field of MONEY_FIELDS) {
       const val = raw.get(field) as string;
       if (val !== null && val !== "") {
-        raw.set(field, String(Math.round(parseFloat(val.replace(",", ".")) * 100)));
+        raw.set(field, String(toHundredths(val)));
       }
     }
 
@@ -165,6 +176,10 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
       "bountyPercentage",
       locks.entryRules && initialData ? String(initialData.bountyPercentage ?? 50) : bountyPercentage
     );
+
+    // Campo vazio vai como 0 para o servidor recusar com a mensagem da faixa.
+    raw.delete("pointsMultiplier");
+    raw.set("pointsMultiplierHundredths", String(toHundredths(pointsMultiplier) || 0));
 
     // Temporada selecionada
     if (selectedSeason) {
@@ -467,6 +482,23 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
           />
           <p className="text-xs text-muted-foreground">
             Valor descontado de cada buy-in para o fundo de ranking. Rebuys e add-ons vao 100% pro pote.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="pointsMultiplier">Multiplicador de pontos (x)</Label>
+          <Input
+            id="pointsMultiplier"
+            name="pointsMultiplier"
+            type="number"
+            min="1"
+            max="10"
+            step="0.01"
+            value={pointsMultiplier}
+            onChange={(e) => setPointsMultiplier(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Multiplica os pontos de posicao desta etapa no ranking (ex.: 2 na etapa final). O bonus por Knockout nao
+            muda. Padrao 1.
           </p>
         </div>
       </section>

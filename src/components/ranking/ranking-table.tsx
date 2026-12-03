@@ -9,7 +9,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Medal, Award } from "lucide-react";
 import Link from "next/link";
-import { formatPoints } from "@/lib/format";
+import { formatPoints, formatPointsMultiplier } from "@/lib/format";
 
 interface RankingEntry {
   playerId: number;
@@ -32,6 +32,7 @@ interface SeasonTournament {
   id: number;
   name: string;
   date: Date;
+  pointsMultiplierHundredths: number;
 }
 
 interface RankingTableProps {
@@ -80,11 +81,15 @@ export function RankingTable({ ranking, pointsByTournament, seasonTournaments }:
                 <TableHead className="w-10 pl-4">#</TableHead>
                 <TableHead>Jogador</TableHead>
                 <TableHead className="text-center font-bold">Pts</TableHead>
-                {seasonTournaments.map((t, i) => (
-                  <TableHead key={t.id} className="text-center text-xs">
-                    {i + 1}ª
-                  </TableHead>
-                ))}
+                {seasonTournaments.map((t, i) => {
+                  const multiplier = formatPointsMultiplier(t.pointsMultiplierHundredths);
+                  return (
+                    <TableHead key={t.id} className="text-center text-xs">
+                      {i + 1}ª
+                      {multiplier && <span className="block font-semibold text-primary">{multiplier}</span>}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>

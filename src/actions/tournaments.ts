@@ -19,6 +19,12 @@ import { clockStateColumns, getTournamentRequiringStatus } from "@/db/queries/to
 import { hasAddon, hasConfirmedBuyIn } from "@/db/queries/participants";
 import { alwaysChanges, applyClockTransition } from "@/db/ledger/tournament-clock";
 import { buyInBelowRankingFeeError, lockedFieldError } from "@/lib/tournament-edit";
+import {
+  DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS,
+  MAX_POINTS_MULTIPLIER_HUNDREDTHS,
+  MIN_POINTS_MULTIPLIER_HUNDREDTHS,
+  POINTS_MULTIPLIER_ERROR,
+} from "@/lib/points-table";
 import { DEFAULT_BLIND_STRUCTURE, DEFAULT_PRIZE_STRUCTURE } from "@/lib/tournament-defaults";
 import {
   startTimer as startClockTimer,
@@ -47,6 +53,11 @@ const tournamentSchema = z.object({
   rankingFeeAmount: z.number().min(0).default(0),
   tournamentType: z.enum(["normal", "bounty_builder"]).default("normal"),
   bountyPercentage: z.number().min(1).max(99).default(50),
+  pointsMultiplierHundredths: z
+    .number()
+    .int(POINTS_MULTIPLIER_ERROR)
+    .min(MIN_POINTS_MULTIPLIER_HUNDREDTHS, POINTS_MULTIPLIER_ERROR)
+    .max(MAX_POINTS_MULTIPLIER_HUNDREDTHS, POINTS_MULTIPLIER_ERROR),
 });
 
 const blindLevelsSchema = z
@@ -110,6 +121,9 @@ export async function createTournament(formData: FormData) {
     rankingFeeAmount: Number(formData.get("rankingFeeAmount") ?? 0),
     tournamentType: (formData.get("tournamentType") as "normal" | "bounty_builder") ?? "normal",
     bountyPercentage: Number(formData.get("bountyPercentage") ?? 50),
+    pointsMultiplierHundredths: Number(
+      formData.get("pointsMultiplierHundredths") ?? DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS
+    ),
   });
 
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -169,6 +183,9 @@ export async function updateTournament(id: number, formData: FormData) {
     rankingFeeAmount: Number(formData.get("rankingFeeAmount") ?? 0),
     tournamentType: (formData.get("tournamentType") as "normal" | "bounty_builder") ?? "normal",
     bountyPercentage: Number(formData.get("bountyPercentage") ?? 50),
+    pointsMultiplierHundredths: Number(
+      formData.get("pointsMultiplierHundredths") ?? DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS
+    ),
   });
 
   if (!parsed.success) return { error: parsed.error.issues[0].message };

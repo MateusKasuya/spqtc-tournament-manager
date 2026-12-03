@@ -1,0 +1,1 @@
+ALTER TABLE "tournaments" ADD COLUMN "points_multiplier_hundredths" integer DEFAULT 100 NOT NULL;
