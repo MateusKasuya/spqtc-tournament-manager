@@ -44,6 +44,7 @@ Só pode haver uma temporada ativa por vez. Para encerrar uma temporada, clique 
    - **Temporada** (associa ao ranking)
    - **Buy-in**, **Rebuy**, **Add-on** (valores em reais)
    - **Taxa de ranking** (descontada do pote, vai para o fundo de ranking)
+   - **Multiplicador de pontos** (padrão 1; na etapa final, por exemplo 2 dobra os pontos de posição. O bônus por Knockout não muda. Defina antes de encerrar: depois não dá mais para editar)
    - **Fichas iniciais**, fichas de rebuy e add-on
    - **Max rebuys** (0 = ilimitado)
    - **Permitir add-on** (sim/não)
@@ -134,6 +135,7 @@ Na página do torneio → botão **Encerrar Torneio**:
 Menu → **Ranking**:
 - Exibe a classificação da temporada ativa
 - Mostra pontos por torneio, total de pontos, vitórias
+- A etapa com multiplicador diferente de 1 aparece com o fator embaixo do número dela (ex.: "2x")
 - Clique no nome de um jogador para ver o perfil completo (histórico, gastos, prêmios)
 
 Para ver o ranking de outra temporada, use o seletor no topo da página.

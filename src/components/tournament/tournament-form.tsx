@@ -18,6 +18,7 @@ import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Plus } from "lucide-react";
 import { SeasonFormDialog } from "./season-form-dialog";
 import { CHIP_FIELDS, type EditLocks } from "@/lib/tournament-edit";
+import { DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS } from "@/lib/points-table";
 
 interface Season {
   id: number;
@@ -46,6 +47,7 @@ interface TournamentFormProps {
     rankingFeeAmount: number;
     tournamentType?: string;
     bountyPercentage?: number;
+    pointsMultiplierHundredths?: number;
   };
 }
 
@@ -116,6 +118,10 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
     initialData ? centsToReais(initialData.rankingFeeAmount) : "20.00"
   );
 
+  const [pointsMultiplier, setPointsMultiplier] = useState(
+    ((initialData?.pointsMultiplierHundredths ?? DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS) / 100).toFixed(2)
+  );
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -164,6 +170,13 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
     raw.set(
       "bountyPercentage",
       locks.entryRules && initialData ? String(initialData.bountyPercentage ?? 50) : bountyPercentage
+    );
+
+    // Multiplicador de pontos: na tela em "x", vai em centésimos para o servidor.
+    raw.delete("pointsMultiplier");
+    raw.set(
+      "pointsMultiplierHundredths",
+      String(Math.round(parseFloat(pointsMultiplier.replace(",", ".")) * 100))
     );
 
     // Temporada selecionada
@@ -467,6 +480,23 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
           />
           <p className="text-xs text-muted-foreground">
             Valor descontado de cada buy-in para o fundo de ranking. Rebuys e add-ons vao 100% pro pote.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="pointsMultiplier">Multiplicador de pontos (x)</Label>
+          <Input
+            id="pointsMultiplier"
+            name="pointsMultiplier"
+            type="number"
+            min="1"
+            max="10"
+            step="0.01"
+            value={pointsMultiplier}
+            onChange={(e) => setPointsMultiplier(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Multiplica os pontos de posicao desta etapa no ranking (ex.: 2 na etapa final). O bonus por Knockout nao
+            muda. Padrao 1.
           </p>
         </div>
       </section>

@@ -66,6 +66,7 @@ export default async function EditarTorneioPage({ params }: PageProps) {
           rankingFeeAmount: tournament.rankingFeeAmount,
           tournamentType: tournament.tournamentType ?? "normal",
           bountyPercentage: tournament.bountyPercentage ?? 50,
+          pointsMultiplierHundredths: tournament.pointsMultiplierHundredths,
         }}
       />
     </div>

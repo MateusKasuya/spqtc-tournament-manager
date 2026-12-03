@@ -42,7 +42,7 @@ Pendente (inscrições, antes de começar), Rodando, Encerrado ou Cancelado. Enc
 - Relógio, Knockout, Rebuy, add-on, bônus e Desfazer: só Rodando;
 - Distribuir prêmios: Rodando ou Encerrado;
 - editar estruturas de blinds e de prêmios: Pendente ou Rodando;
-- editar os dados do torneio (nome, data, temporada, limite de Rebuys, permissão de add-on): Pendente ou Rodando;
+- editar os dados do torneio (nome, data, temporada, limite de Rebuys, permissão de add-on, Multiplicador de pontos): Pendente ou Rodando;
 - editar as fichas (iniciais, de Rebuy, de add-on, de bônus): só Pendente. As fichas de cada entrada não são guardadas, então mudá-las depois de começar recalcularia o passado. Exceção: as fichas de add-on continuam livres enquanto o add-on não é permitido e ninguém fez add-on, porque não há add-on a recalcular; assim dá para ligar o add-on, com valor e fichas, depois de começar;
 - editar os valores de buy-in, Rebuy e add-on, a taxa de ranking, o tipo do torneio e o percentual de Bounty: só Pendente e só enquanto nenhum buy-in foi confirmado. O Bounty inicial é fixado no buy-in, e as telas de total pago multiplicam os valores do torneio pelas contagens de buy-in, Rebuy e add-on de cada participante, então mudá-los depois do primeiro buy-in reescreveria o passado. Desfazer o buy-in exige desfazer antes os Rebuys e add-ons, então sem buy-in confirmado também não há Rebuy nem add-on registrado. Exceção: o valor do add-on continua livre enquanto o add-on não é permitido e ninguém fez add-on, porque não há total pago a reescrever; assim dá para ligar o add-on, com valor, depois de começar;
 - cancelar o torneio: de Pendente ou Rodando;
@@ -115,6 +115,16 @@ _Avoid_: deal, chop
 
 **Saldo**:
 Prize pool menos os Prêmios já pagos. Pode sobrar, por acordo de mesa ou arredondamento; não pode ficar negativo. Distribuir prêmios acima do Prize pool, ou desfazer um buy-in, Rebuy ou add-on que o deixaria negativo, é recusado.
+
+### Ranking
+
+**Pontos da etapa**:
+Pontos de ranking que um Jogador leva de um torneio Encerrado: os pontos da Posição final (12/10/8/6/4/2 do 1º ao 6º, 1 dos demais) vezes o Multiplicador de pontos, mais 0,25 por Knockout como Eliminador em Bounty Builder. São gravados ao Encerrar e só mudam quando refazer a distribuição muda a Posição final.
+_Avoid_: score
+
+**Multiplicador de pontos**:
+Fator da etapa sobre os pontos da Posição final, de 1x a 10x com até 2 casas; o padrão é 1x. Serve à etapa final da temporada, que pode valer mais. Não multiplica o bônus de Knockout. É um dos dados do torneio: editável só em Pendente ou Rodando, então fica fixo depois de Encerrar. Não existe marca de "etapa final" separada: no ranking da temporada, a etapa com multiplicador diferente de 1x aparece com o fator ("2x").
+_Avoid_: peso, etapa final (como campo)
 
 ### Knockout
 

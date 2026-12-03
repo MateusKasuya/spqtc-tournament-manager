@@ -22,6 +22,8 @@ export const tournaments = pgTable("tournaments", {
   maxRebuys: integer("max_rebuys").notNull().default(0),
   allowAddon: boolean("allow_addon").notNull().default(false),
   rankingFeeAmount: integer("ranking_fee_amount").notNull().default(0),
+  // Multiplicador de pontos da etapa em centésimos (100 = 1x); só sobre os pontos da posição.
+  pointsMultiplierHundredths: integer("points_multiplier_hundredths").notNull().default(100),
   currentBlindLevel: integer("current_blind_level").notNull().default(0),
   timerRunning: boolean("timer_running").notNull().default(false),
   timerRemainingSecs: integer("timer_remaining_secs"),
