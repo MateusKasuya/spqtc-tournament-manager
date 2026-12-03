@@ -51,9 +51,14 @@ interface TournamentFormProps {
   };
 }
 
-/** Formata centavos para exibição em reais (ex: 5000 → "50.00") */
-function centsToReais(cents: number): string {
-  return (cents / 100).toFixed(2);
+/** Centésimos em decimal para o campo (5000 → "50.00", 150 → "1.50"). */
+function hundredthsToDecimal(hundredths: number): string {
+  return (hundredths / 100).toFixed(2);
+}
+
+/** Valor decimal digitado ("50,00", "1.5") em centésimos (5000, 150). */
+function toHundredths(value: string): number {
+  return Math.round(parseFloat(value.replace(",", ".")) * 100);
 }
 
 const NO_LOCKS: EditLocks = { chips: false, entryRules: false, addonAmount: false, addonChips: false };
@@ -106,20 +111,20 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
     String(initialData && initialData.maxRebuys > 0 ? initialData.maxRebuys : 2)
   );
   const [buyInAmount, setBuyInAmount] = useState(
-    initialData ? centsToReais(initialData.buyInAmount) : "50.00"
+    initialData ? hundredthsToDecimal(initialData.buyInAmount) : "50.00"
   );
   const [rebuyAmount, setRebuyAmount] = useState(
-    initialData ? centsToReais(initialData.rebuyAmount) : "30.00"
+    initialData ? hundredthsToDecimal(initialData.rebuyAmount) : "30.00"
   );
   const [addonAmount, setAddonAmount] = useState(
-    initialData ? centsToReais(initialData.addonAmount) : "30.00"
+    initialData ? hundredthsToDecimal(initialData.addonAmount) : "30.00"
   );
   const [rankingFeeAmount, setRankingFeeAmount] = useState(
-    initialData ? centsToReais(initialData.rankingFeeAmount) : "20.00"
+    initialData ? hundredthsToDecimal(initialData.rankingFeeAmount) : "20.00"
   );
 
   const [pointsMultiplier, setPointsMultiplier] = useState(
-    ((initialData?.pointsMultiplierHundredths ?? DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS) / 100).toFixed(2)
+    hundredthsToDecimal(initialData?.pointsMultiplierHundredths ?? DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS)
   );
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -138,7 +143,7 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
     for (const field of MONEY_FIELDS) {
       const val = raw.get(field) as string;
       if (val !== null && val !== "") {
-        raw.set(field, String(Math.round(parseFloat(val.replace(",", ".")) * 100)));
+        raw.set(field, String(toHundredths(val)));
       }
     }
 
@@ -172,12 +177,9 @@ export function TournamentForm({ seasons, initialData, locks = NO_LOCKS }: Tourn
       locks.entryRules && initialData ? String(initialData.bountyPercentage ?? 50) : bountyPercentage
     );
 
-    // Multiplicador de pontos: na tela em "x", vai em centésimos para o servidor.
+    // Campo vazio vai como 0 para o servidor recusar com a mensagem da faixa.
     raw.delete("pointsMultiplier");
-    raw.set(
-      "pointsMultiplierHundredths",
-      String(Math.round(parseFloat(pointsMultiplier.replace(",", ".")) * 100))
-    );
+    raw.set("pointsMultiplierHundredths", String(toHundredths(pointsMultiplier) || 0));
 
     // Temporada selecionada
     if (selectedSeason) {

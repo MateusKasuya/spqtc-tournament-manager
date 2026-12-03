@@ -32,9 +32,3 @@ export function rankingPoints(position: number | null, knockouts: number, multip
     getPointsForPosition(position) * multiplierHundredths + knockouts * ELIMINATION_BONUS_POINTS * 100;
   return hundredths / 100;
 }
-
-// Rótulo do multiplicador ("1,5x"); null em 1x, que não se destaca.
-export function formatPointsMultiplier(multiplierHundredths: number): string | null {
-  if (multiplierHundredths === DEFAULT_POINTS_MULTIPLIER_HUNDREDTHS) return null;
-  return `${(multiplierHundredths / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}x`;
-}

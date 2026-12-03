@@ -9,8 +9,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Medal, Award } from "lucide-react";
 import Link from "next/link";
-import { formatPoints } from "@/lib/format";
-import { formatPointsMultiplier } from "@/lib/points-table";
+import { formatPoints, formatPointsMultiplier } from "@/lib/format";
 
 interface RankingEntry {
   playerId: number;

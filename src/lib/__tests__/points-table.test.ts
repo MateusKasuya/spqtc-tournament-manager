@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { formatPointsMultiplier, rankingPoints } from "@/lib/points-table";
+import { rankingPoints } from "@/lib/points-table";
+import { formatPointsMultiplier } from "@/lib/format";
 
 // Pontos da etapa = pontos da posição × Multiplicador de pontos + 0,25 por
 // Knockout (o bônus de Knockout não é multiplicado). O multiplicador vem em
