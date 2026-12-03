@@ -101,6 +101,7 @@ export async function loadSeasonRetrospectiveInput(
           finishPosition: p.finishPosition,
           pointsEarned: Number(p.pointsEarned),
           prizeAmount: p.prizeAmount,
+          currentBounty: p.currentBounty,
           bountiesCollected: p.bountiesCollected,
           eliminatedAt: p.eliminatedAt,
         })),

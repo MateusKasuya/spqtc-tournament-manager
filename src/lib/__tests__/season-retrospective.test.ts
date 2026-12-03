@@ -56,6 +56,7 @@ function entry(
     finishPosition,
     pointsEarned: POINTS[finishPosition] ?? 1,
     prizeAmount: 0,
+    currentBounty: 0,
     bountiesCollected: 0,
     eliminatedAt: null,
     ...overrides,
@@ -168,7 +169,7 @@ describe("buildSeasonRetrospective: campeões de etapa e consistência", () => {
     expect(retro.distinctChampions).toBe(2);
   });
 
-  it("mesa final é Posição final até 6; no dinheiro é ter Prêmio; empate lista todos", () => {
+  it("mesa final é Posição final até 6; etapa com Prêmio conta para Prêmios; empate lista todos", () => {
     const retro = buildSeasonRetrospective(
       input(
         [tournament(1), tournament(2)],
@@ -178,10 +179,10 @@ describe("buildSeasonRetrospective: campeões de etapa e consistência", () => {
         ]
       )
     );
-    expect(statsOf(retro, 1)).toMatchObject({ finalTables: 2, inTheMoney: 1, averagePosition: 4 });
-    expect(statsOf(retro, 2)).toMatchObject({ finalTables: 1, inTheMoney: 0, averagePosition: 6.5 });
+    expect(statsOf(retro, 1)).toMatchObject({ finalTables: 2, prizedStages: 1, averagePosition: 4 });
+    expect(statsOf(retro, 2)).toMatchObject({ finalTables: 1, prizedStages: 0, averagePosition: 6.5 });
     expect(retro.highlights.mostFinalTables).toEqual({ value: 2, names: ["Ana"] });
-    expect(retro.highlights.mostInTheMoney).toEqual({ value: 1, names: ["Ana", "Caio"] });
+    expect(retro.highlights.mostPrizedStages).toEqual({ value: 1, names: ["Ana", "Caio"] });
     expect(retro.highlights.mostTournamentsPlayed).toEqual({ value: 2, names: ["Ana", "Bia", "Caio"] });
     expect(retro.fullAttendance).toEqual(["Ana", "Bia", "Caio"]);
   });
@@ -201,7 +202,7 @@ describe("buildSeasonRetrospective: campeões de etapa e consistência", () => {
     expect(retro.minTournamentsForRates).toBe(2);
     expect(retro.highlights.bestAveragePosition).toEqual({ value: 2.5, names: ["Ana"] });
     // Ana: 2 de 2 no dinheiro; Bia: 1 de 3
-    expect(retro.highlights.bestInTheMoneyRate).toEqual({ value: 1, names: ["Ana"] });
+    expect(retro.highlights.bestPrizedStageRate).toEqual({ value: 1, names: ["Ana"] });
     // ROI = lucro ÷ total pago. Ana pagou 20000 e ganhou 40000 → 1
     expect(retro.highlights.bestRoi).toEqual({ value: 1, names: ["Ana"] });
   });
@@ -209,7 +210,7 @@ describe("buildSeasonRetrospective: campeões de etapa e consistência", () => {
   it("sem ninguém com o número (zero vitórias, etc.) o destaque fica vazio", () => {
     const retro = buildSeasonRetrospective(input([tournament(1)], [entry(1, 1, 2), entry(1, 2, 3)]));
     expect(retro.highlights.mostWins).toBeNull();
-    expect(retro.highlights.mostInTheMoney).toBeNull();
+    expect(retro.highlights.mostPrizedStages).toBeNull();
   });
 });
 
@@ -261,7 +262,8 @@ describe("buildSeasonRetrospective: dinheiro da temporada", () => {
         entry(1, 1, 1, { prizeAmount: 18000 }),
         entry(1, 2, 2, { rebuyCount: 1, prizeAmount: 6000 }),
         entry(1, 3, 3, { addonCount: 1 }),
-        entry(2, 1, 2, { rebuyCount: 1 }),
+        // Bounty Builder: o Bounty armado (2 × 4500 + 2500) está todo coletado (Conservação)
+        entry(2, 1, 2, { rebuyCount: 1, bountiesCollected: 2500 }),
         entry(2, 2, 1, { prizeAmount: 20000, bountiesCollected: 9000 }),
         // inscrito sem buy-in confirmado não conta em nada
         entry(2, 3, 3, { buyInPaid: false, finishPosition: null }),
@@ -285,7 +287,7 @@ describe("buildSeasonRetrospective: dinheiro da temporada", () => {
   });
 
   it("maior lucro, maior patrocinador, maior Prêmio numa etapa e mais Prêmios na temporada", () => {
-    // Ana: 18000 − 10000 − 15000 = −7000; Bia: 26000 + 9000 − 25000 = 10000; Caio: −15000
+    // Ana: 18000 + 2500 − 10000 − 15000 = −4500; Bia: 26000 + 9000 − 25000 = 10000; Caio: −15000
     expect(retro.highlights.biggestProfit).toEqual({ value: 10000, names: ["Bia"] });
     expect(retro.highlights.biggestLoss).toEqual({ value: -15000, names: ["Caio"] });
     expect(retro.biggestSinglePrize).toEqual({ value: 20000, entries: [{ name: "Bia", stage: "Etapa 2" }] });
@@ -421,5 +423,29 @@ describe("buildSeasonRetrospective: tempo de mesa (aproximado)", () => {
     expect(statsOf(retro, 1).averageSurvivalMinutes).toBe(120);
     expect(statsOf(retro, 2).averageSurvivalMinutes).toBe(165);
     expect(retro.highlights.longestAverageSurvival).toEqual({ value: 165, names: ["Bia"] });
+  });
+});
+
+describe("buildSeasonRetrospective: desempate final igual ao da tela /ranking", () => {
+  it("empate total desempata pelo nome do cadastro, não pelo apelido exibido", () => {
+    const retro = buildSeasonRetrospective({
+      ...input([tournament(1), tournament(2)], [entry(1, 1, 1), entry(1, 2, 2), entry(2, 2, 1), entry(2, 1, 2)]),
+      players: [
+        { id: 1, name: "Zuleica", nickname: "AAA" },
+        { id: 2, name: "Bruno", nickname: "ZZZ" },
+      ],
+    });
+    expect(retro.ranking.map((r) => r.name)).toEqual(["ZZZ", "AAA"]);
+  });
+
+  it("campeões diferentes conta jogadores, mesmo que dois tenham o mesmo nome exibido", () => {
+    const retro = buildSeasonRetrospective({
+      ...input([tournament(1), tournament(2)], [entry(1, 1, 1), entry(2, 2, 1)]),
+      players: [
+        { id: 1, name: "Ana", nickname: null },
+        { id: 2, name: "Ana", nickname: null },
+      ],
+    });
+    expect(retro.distinctChampions).toBe(2);
   });
 });

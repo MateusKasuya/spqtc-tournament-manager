@@ -6,7 +6,8 @@
 import { totalPaid } from "@/lib/tournament-entries";
 import { formatPointsMultiplier } from "@/lib/format";
 import { moneyBoundary } from "@/lib/mesa-panels/money-line";
-import { initialBounty, rebuyBounty, type TournamentType } from "@/lib/knockout-ledger";
+import type { TournamentType } from "@/lib/knockout-ledger";
+import { computePrizePool } from "@/lib/prize-pool";
 
 export interface RetrospectivePlayer {
   id: number;
@@ -40,6 +41,7 @@ export interface RetrospectiveEntry {
   finishPosition: number | null;
   pointsEarned: number;
   prizeAmount: number;
+  currentBounty: number;
   bountiesCollected: number;
   eliminatedAt: Date | null;
 }
@@ -73,9 +75,9 @@ export interface PlayerSeasonStats {
   wins: number;
   // Posição final até 6 (as posições que pontuam acima de 1).
   finalTables: number;
-  // Etapas com Prêmio.
-  inTheMoney: number;
-  inTheMoneyRate: number;
+  // Etapas com Prêmio (participants.prizeAmount, a cópia da distribuição em vigor).
+  prizedStages: number;
+  prizedStageRate: number;
   // Média das Posições finais; null sem nenhuma.
   averagePosition: number | null;
   // Knockouts como Eliminador (só Bounty Builder registra o Eliminador).
@@ -116,6 +118,7 @@ export interface StageSummary {
   // Participantes com buy-in confirmado.
   participants: number;
   champion: string | null;
+  championPlayerId: number | null;
   // Do primeiro buy-in confirmado à última Eliminação; null sem esses horários.
   durationMinutes: number | null;
 }
@@ -127,6 +130,7 @@ export interface RankingRow {
   points: number;
   wins: number;
   bestPosition: number;
+  tournamentsPlayed: number;
   // Posição no ranking antes da etapa final; null para quem só jogou a final.
   positionBeforeFinal: number | null;
 }
@@ -175,10 +179,10 @@ export interface SeasonTotals {
 export interface SeasonHighlights {
   mostWins: Highlight | null;
   mostFinalTables: Highlight | null;
-  mostInTheMoney: Highlight | null;
+  mostPrizedStages: Highlight | null;
   mostTournamentsPlayed: Highlight | null;
   bestAveragePosition: Highlight | null;
-  bestInTheMoneyRate: Highlight | null;
+  bestPrizedStageRate: Highlight | null;
   bestRoi: Highlight | null;
   mostStagesLeading: Highlight | null;
   biggestProfit: Highlight | null;
@@ -221,6 +225,8 @@ export interface SeasonRetrospective {
 
 const FINAL_TABLE_LAST_POSITION = 6;
 
+const byName = (a: string, b: string) => a.localeCompare(b, "pt-BR");
+
 function average(values: number[]): number | null {
   return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
@@ -260,20 +266,26 @@ function leaders<T extends { name: string }>(
   const names = scored
     .filter((r) => r.value === best)
     .map((r) => r.name)
-    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    .sort(byName);
   return { value: best, names };
 }
 
 type RankedEntry = Pick<RetrospectiveEntry, "playerId" | "finishPosition" | "pointsEarned">;
 
 // Ranking da temporada sobre um conjunto de entradas, com o mesmo desempate da tela
-// /ranking (getSeasonRanking): pontos, vitórias, melhor posição, nome. Só entra quem
-// tem Posição final. Pontos somados em centésimos para não acumular erro de float.
-function rankPlayers(entries: RankedEntry[], nameOf: (playerId: number) => string) {
-  const byPlayer = new Map<number, { hundredths: number; wins: number; bestPosition: number }>();
+// /ranking (getSeasonRanking): pontos, vitórias, melhor posição e o nome do cadastro
+// (não o apelido exibido). Só entra quem tem Posição final. Pontos somados em
+// centésimos para não acumular erro de float.
+function rankPlayers(
+  entries: RankedEntry[],
+  nameOf: (playerId: number) => string,
+  registeredNameOf: (playerId: number) => string
+) {
+  const byPlayer = new Map<number, { hundredths: number; wins: number; bestPosition: number; played: number }>();
   for (const e of entries) {
     if (e.finishPosition === null) continue;
-    const acc = byPlayer.get(e.playerId) ?? { hundredths: 0, wins: 0, bestPosition: Infinity };
+    const acc = byPlayer.get(e.playerId) ?? { hundredths: 0, wins: 0, bestPosition: Infinity, played: 0 };
+    acc.played++;
     acc.hundredths += Math.round(e.pointsEarned * 100);
     if (e.finishPosition === 1) acc.wins++;
     acc.bestPosition = Math.min(acc.bestPosition, e.finishPosition);
@@ -286,13 +298,14 @@ function rankPlayers(entries: RankedEntry[], nameOf: (playerId: number) => strin
       points: acc.hundredths / 100,
       wins: acc.wins,
       bestPosition: acc.bestPosition,
+      tournamentsPlayed: acc.played,
     }))
     .sort(
       (a, b) =>
         b.points - a.points ||
         b.wins - a.wins ||
         a.bestPosition - b.bestPosition ||
-        a.name.localeCompare(b.name, "pt-BR")
+        byName(registeredNameOf(a.playerId), registeredNameOf(b.playerId))
     )
     .map((row, i) => ({ ...row, position: i + 1 }));
 }
@@ -306,6 +319,7 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
     const p = playerById.get(playerId);
     return p ? (p.nickname ?? p.name) : `#${playerId}`;
   };
+  const registeredNameOf = (playerId: number) => playerById.get(playerId)?.name ?? "";
 
   const final = tournaments.at(-1) ?? null;
   const finalStage: FinalStage | null = final && {
@@ -315,10 +329,11 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
   };
   const before = rankPlayers(
     entries.filter((e) => e.tournamentId !== final?.id),
-    nameOf
+    nameOf,
+    registeredNameOf
   );
   const positionBefore = new Map(before.map((r) => [r.playerId, r.position]));
-  const ranking: RankingRow[] = rankPlayers(entries, nameOf).map((r) => ({
+  const ranking: RankingRow[] = rankPlayers(entries, nameOf, registeredNameOf).map((r) => ({
     ...r,
     positionBeforeFinal: positionBefore.get(r.playerId) ?? null,
   }));
@@ -376,7 +391,7 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
       const bountyCollected = mine.reduce((acc, e) => acc + e.bountiesCollected, 0);
       const profit = prizes + bountyCollected - paid;
       const positions = mine.flatMap((e) => (e.finishPosition === null ? [] : [e.finishPosition]));
-      const inTheMoney = mine.filter((e) => e.prizeAmount > 0).length;
+      const prizedStages = mine.filter((e) => e.prizeAmount > 0).length;
       return {
         playerId: player.id,
         name: nameOf(player.id),
@@ -388,8 +403,8 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
         roi: paid > 0 ? profit / paid : null,
         wins: positions.filter((pos) => pos === 1).length,
         finalTables: positions.filter((pos) => pos <= FINAL_TABLE_LAST_POSITION).length,
-        inTheMoney,
-        inTheMoneyRate: mine.length > 0 ? inTheMoney / mine.length : 0,
+        prizedStages,
+        prizedStageRate: mine.length > 0 ? prizedStages / mine.length : 0,
         averagePosition: average(positions),
         knockouts: knockouts.filter((k) => k.eliminatorPlayerId === player.id).length,
         rebuys: mine.reduce((acc, e) => acc + e.rebuyCount, 0),
@@ -413,6 +428,7 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
       multiplierLabel: formatPointsMultiplier(t.pointsMultiplierHundredths),
       participants: stageEntries.length,
       champion: champion ? nameOf(champion.playerId) : null,
+      championPlayerId: champion?.playerId ?? null,
       durationMinutes: (() => {
         const time = timing.get(t.id);
         return time ? (time.end - time.start) / MINUTE : null;
@@ -434,7 +450,7 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
   const rankingsAfter = tournaments.map((_, i) => {
     const upTo = new Set(tournaments.slice(0, i + 1).map((t) => t.id));
     return new Map(
-      rankPlayers(entries.filter((e) => upTo.has(e.tournamentId)), nameOf).map((r) => [r.playerId, r.position])
+      rankPlayers(entries.filter((e) => upTo.has(e.tournamentId)), nameOf, registeredNameOf).map((r) => [r.playerId, r.position])
     );
   });
   const trajectory: TrajectoryLine[] = ranking.map((r) => ({
@@ -442,6 +458,7 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
     name: r.name,
     positions: rankingsAfter.map((m) => m.get(r.playerId) ?? null),
   }));
+  // Empate na maior subida (ou queda) fica com a primeira, em ordem de etapa e de ranking.
   let biggestClimb: RankingMove | null = null;
   let biggestFall: RankingMove | null = null;
   for (let i = 1; i < tournaments.length; i++) {
@@ -461,29 +478,34 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
     }
   }
 
+  // Totais pela regra única do Prize pool (computePrizePool), etapa a etapa.
   const totals = (() => {
-    let collected = 0;
-    let rankingFund = 0;
-    let bountyArmed = 0;
-    for (const e of entries) {
-      const t = tournamentById.get(e.tournamentId)!;
-      collected += totalPaid(e, t);
-      rankingFund += t.rankingFeeAmount;
-      bountyArmed += initialBounty(t) + e.rebuyCount * rebuyBounty(t);
-    }
+    const pools = tournaments.map((t) => {
+      const stageEntries = entries.filter((e) => e.tournamentId === t.id);
+      const sum = (f: (e: RetrospectiveEntry) => number) => stageEntries.reduce((acc, e) => acc + f(e), 0);
+      return computePrizePool({
+        rules: t,
+        collected: {
+          buy_in: stageEntries.length * t.buyInAmount,
+          rebuy: sum((e) => e.rebuyCount) * t.rebuyAmount,
+          addon: sum((e) => e.addonCount) * t.addonAmount,
+        },
+        participants: stageEntries,
+      });
+    });
+    const total = (f: (p: (typeof pools)[number]) => number) => pools.reduce((acc, p) => acc + f(p), 0);
     return {
       stages: tournaments.length,
-      collected,
-      rankingFund,
-      bountyArmed,
-      prizePool: collected - rankingFund - bountyArmed,
+      collected: total((p) => p.collected),
+      rankingFund: total((p) => p.rankingFund),
+      bountyArmed: total((p) => p.bountyAllocated),
+      prizePool: total((p) => p.prizePool),
       prizesPaid: entries.reduce((acc, e) => acc + e.prizeAmount, 0),
       averageParticipants: tournaments.length > 0 ? entries.length / tournaments.length : 0,
     };
   })();
   const stageName = (tournamentId: number) => tournamentById.get(tournamentId)!.name;
 
-  const byName = (a: string, b: string) => a.localeCompare(b, "pt-BR");
   const nemeses: Nemesis[] = [...new Set(duels.map((d) => d.victimPlayerId))]
     .map((victimPlayerId) => {
       const against = duels.filter((d) => d.victimPlayerId === victimPlayerId);
@@ -515,10 +537,10 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
   const highlights: SeasonHighlights = {
     mostWins: leaders(players, (p) => p.wins, { skipZero: true }),
     mostFinalTables: leaders(players, (p) => p.finalTables, { skipZero: true }),
-    mostInTheMoney: leaders(players, (p) => p.inTheMoney, { skipZero: true }),
+    mostPrizedStages: leaders(players, (p) => p.prizedStages, { skipZero: true }),
     mostTournamentsPlayed: leaders(players, (p) => p.tournamentsPlayed, { skipZero: true }),
     bestAveragePosition: leaders(rated, (p) => p.averagePosition, { lowerIsBetter: true }),
-    bestInTheMoneyRate: leaders(rated, (p) => p.inTheMoneyRate, { skipZero: true }),
+    bestPrizedStageRate: leaders(rated, (p) => p.prizedStageRate, { skipZero: true }),
     bestRoi: leaders(rated, (p) => p.roi),
     mostStagesLeading: leaders(players, (p) => stagesLeading.get(p.playerId) ?? 0, { skipZero: true }),
     biggestProfit: leaders(players, (p) => p.profit),
@@ -537,11 +559,11 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
     finalStage,
     ranking,
     stages,
-    distinctChampions: new Set(stages.flatMap((s) => (s.champion ? [s.champion] : []))).size,
+    distinctChampions: new Set(stages.flatMap((s) => (s.championPlayerId === null ? [] : [s.championPlayerId]))).size,
     fullAttendance: players
       .filter((p) => p.tournamentsPlayed === tournaments.length)
       .map((p) => p.name)
-      .sort((a, b) => a.localeCompare(b, "pt-BR")),
+      .sort(byName),
     minTournamentsForRates,
     trajectory,
     biggestClimb,

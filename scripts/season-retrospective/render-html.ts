@@ -100,8 +100,7 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
             : row.positionBeforeFinal > row.position
               ? `<span class="up">▲ ${row.positionBeforeFinal - row.position}</span>`
               : `<span class="down">▼ ${row.position - row.positionBeforeFinal}</span>`;
-      const played = r.players.find((p) => p.playerId === row.playerId)?.tournamentsPlayed ?? 0;
-      return `<tr><td class="num">${row.position}º</td><td>${esc(row.name)}</td><td class="num">${formatPoints(row.points)}</td><td class="num">${row.wins}</td><td class="num">${played}</td><td class="num">${row.positionBeforeFinal ?? "—"}</td><td class="num">${move}</td></tr>`;
+      return `<tr><td class="num">${row.position}º</td><td>${esc(row.name)}</td><td class="num">${formatPoints(row.points)}</td><td class="num">${row.wins}</td><td class="num">${row.tournamentsPlayed}</td><td class="num">${row.positionBeforeFinal ?? "—"}</td><td class="num">${move}</td></tr>`;
     })
     .join("");
 
@@ -116,7 +115,7 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
     .sort((a, b) => b.profit - a.profit)
     .map(
       (p) =>
-        `<tr><td>${esc(p.name)}</td><td class="num">${p.tournamentsPlayed}</td><td class="num">${formatCurrency(p.totalPaid)}</td><td class="num">${formatCurrency(p.prizes)}</td><td class="num">${formatCurrency(p.bountyCollected)}</td><td class="num ${p.profit >= 0 ? "up" : "down"}">${signed(p.profit)}</td><td class="num">${p.roi === null ? "—" : pct(p.roi)}</td><td class="num">${pct(p.inTheMoneyRate)}</td></tr>`
+        `<tr><td>${esc(p.name)}</td><td class="num">${p.tournamentsPlayed}</td><td class="num">${formatCurrency(p.totalPaid)}</td><td class="num">${formatCurrency(p.prizes)}</td><td class="num">${formatCurrency(p.bountyCollected)}</td><td class="num ${p.profit >= 0 ? "up" : "down"}">${signed(p.profit)}</td><td class="num">${p.roi === null ? "—" : pct(p.roi)}</td><td class="num">${pct(p.prizedStageRate)}</td></tr>`
     )
     .join("");
 
@@ -195,13 +194,13 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
   <h2>1. Resultados e ranking</h2>
   <h3>Ranking final</h3>
   <table><thead><tr><th class="num">#</th><th>Jogador</th><th class="num">Pontos</th><th class="num">Vitórias</th><th class="num">Etapas</th><th class="num">Antes da final</th><th class="num">Variação</th></tr></thead><tbody>${rankingRows}</tbody></table>
-  <p class="note">A coluna "Antes da final" é a posição no ranking antes de ${final ? esc(finalLabel) : "a última etapa"}. Desempate: pontos, vitórias, melhor posição, nome (como a tela de ranking).</p>
+  <p class="note">A coluna "Antes da final" é a posição no ranking antes de ${final ? esc(finalLabel) : "a última etapa"}. Desempate: pontos, vitórias, melhor posição, nome do cadastro (como a tela de ranking).</p>
 
   <h3>Consistência</h3>
   <div class="cards">
     ${highlightCard("Mais vitórias", h.mostWins, (v) => `${v} vitória${v === 1 ? "" : "s"}`)}
     ${highlightCard("Mais mesas finais (top 6)", h.mostFinalTables, (v) => `${v} mesas finais`)}
-    ${highlightCard("Mais vezes no dinheiro", h.mostInTheMoney, (v) => `${v} etapas com Prêmio`)}
+    ${highlightCard("Mais etapas com Prêmio", h.mostPrizedStages, (v) => `${v} etapas com Prêmio`)}
     ${highlightCard("Melhor posição média", h.bestAveragePosition, (v) => `${num(v)}º em média`, ratedNote)}
     ${highlightCard("Mais etapas jogadas", h.mostTournamentsPlayed, (v) => `${v} de ${t.stages}`)}
     ${card("Presença em todas as etapas", r.fullAttendance.length ? names(r.fullAttendance) : `<span class="muted">ninguém</span>`)}
@@ -230,10 +229,10 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
     ${stageRecordCard("Maior Prêmio numa etapa", r.biggestSinglePrize, formatCurrency)}
     ${highlightCard("Mais Prêmios na temporada", h.mostPrizes, formatCurrency)}
     ${highlightCard("Melhor ROI", h.bestRoi, pct, ratedNote)}
-    ${highlightCard("Mais aproveitamento", h.bestInTheMoneyRate, (v) => `${pct(v)} das etapas no dinheiro`, ratedNote)}
+    ${highlightCard("Mais aproveitamento", h.bestPrizedStageRate, (v) => `${pct(v)} das etapas com Prêmio`, ratedNote)}
   </div>
   <h3>Por jogador</h3>
-  <table><thead><tr><th>Jogador</th><th class="num">Etapas</th><th class="num">Pago</th><th class="num">Prêmios</th><th class="num">Bounty</th><th class="num">Lucro</th><th class="num">ROI</th><th class="num">No dinheiro</th></tr></thead><tbody>${moneyRows}</tbody></table>
+  <table><thead><tr><th>Jogador</th><th class="num">Etapas</th><th class="num">Pago</th><th class="num">Prêmios</th><th class="num">Bounty</th><th class="num">Lucro</th><th class="num">ROI</th><th class="num">Etapas com Prêmio</th></tr></thead><tbody>${moneyRows}</tbody></table>
   <p class="note">Lucro = Prêmios + Bounty coletado − (buy-ins + Rebuys + add-ons). Total de Prêmios pagos na temporada: ${formatCurrency(t.prizesPaid)}.</p>
 </section>
 
@@ -270,7 +269,7 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
     <ul>
       <li>Entram só as etapas Encerradas da temporada. Pontos são os gravados em cada etapa, já com o Multiplicador da final.</li>
       <li>O Eliminador só é registrado em etapas Bounty Builder: Caçadores e Rivalidades cobrem ${r.bountyStages} de ${t.stages} etapas.</li>
-      <li>* Tempo aproximado: o sistema não guarda o início da etapa, então conta do primeiro buy-in confirmado até a última Eliminação.</li>
+      <li>* Tempo aproximado: o sistema não guarda o início da etapa, então conta do primeiro buy-in confirmado até a última Eliminação. Quem não caiu (o Campeão, ou quem fechou acordo ainda em jogo) conta até o fim da etapa.</li>
       <li>Médias e percentuais só consideram quem jogou pelo menos ${r.minTournamentsForRates} etapas.</li>
     </ul>
     Gerado em ${new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "America/Sao_Paulo" }).format(generatedAt)}.

@@ -52,7 +52,7 @@ describe("loadSeasonRetrospectiveInput", () => {
     });
     expect(input?.entries).toEqual([{
       participantId: participant, tournamentId: t, playerId: ana, buyInPaid: true, rebuyCount: 2, addonCount: 1,
-      finishPosition: 2, pointsEarned: 20.25, prizeAmount: 3000, bountiesCollected: 4500, eliminatedAt,
+      finishPosition: 2, pointsEarned: 20.25, prizeAmount: 3000, currentBounty: 0, bountiesCollected: 4500, eliminatedAt,
     }]);
   });
 
