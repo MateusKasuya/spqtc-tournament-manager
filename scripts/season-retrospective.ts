@@ -9,7 +9,7 @@
  * Opções: --out <pasta> (padrão retrospectiva/).
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { config } from "dotenv";
@@ -71,14 +71,17 @@ async function main() {
   const outDir = path.resolve(values.out!);
   await mkdir(outDir, { recursive: true });
   const base = path.join(outDir, `retrospectiva-${slug(retro.seasonName)}`);
-  const html = renderRetrospectiveHtml(retro, new Date());
+  const logo = await readFile(path.resolve("public/logo.png"));
+  const html = renderRetrospectiveHtml(retro, new Date(), `data:image/jpeg;base64,${logo.toString("base64")}`);
   await writeFile(`${base}.json`, JSON.stringify(retro, null, 2));
   await writeFile(`${base}.html`, html);
 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "load" });
+    await page.setContent(html, { waitUntil: "networkidle" });
+    // Oswald vem do Google Fonts; sem rede o PDF sai com a fonte de reserva.
+    await page.evaluate(() => document.fonts.ready);
     await page.pdf({ path: `${base}.pdf`, format: "A4", printBackground: true, preferCSSPageSize: true });
   } finally {
     await browser.close();

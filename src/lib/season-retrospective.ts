@@ -356,7 +356,9 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
   const duels = [...duelCounts.values()];
 
   // Tempo de cada etapa: o banco não guarda o início real, então vale o primeiro
-  // buy-in confirmado; o fim é a última Eliminação (a Coroação).
+  // buy-in confirmado; o fim é a última Eliminação (a Coroação). Etapa lançada
+  // depois do jogo não tem linha do tempo: as Eliminações ficam todas no mesmo
+  // horário (a data da etapa) e o buy-in pode vir depois delas. Fica sem tempo.
   const MINUTE = 60_000;
   const timing = new Map(
     tournaments.map((t) => {
@@ -365,7 +367,10 @@ export function buildSeasonRetrospective(input: RetrospectiveInput): SeasonRetro
         .map((e) => e.eliminatedAt!.getTime());
       if (t.startedAt === null || eliminations.length === 0) return [t.id, null] as const;
       const start = t.startedAt.getTime();
-      return [t.id, { start, end: Math.max(...eliminations) }] as const;
+      const end = Math.max(...eliminations);
+      const sameInstant = eliminations.length > 1 && eliminations.every((ms) => ms === end);
+      if (end <= start || sameInstant) return [t.id, null] as const;
+      return [t.id, { start, end }] as const;
     })
   );
   const participantsIn = new Map(

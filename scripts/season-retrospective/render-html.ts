@@ -39,7 +39,17 @@ function stageRecordCard(title: string, r: StageRecord | null, format: (v: numbe
   );
 }
 
-const PALETTE = ["#b45309", "#1d4ed8", "#047857", "#be123c", "#7c3aed", "#0e7490", "#a16207", "#475569"];
+// Cores claras o bastante para o fundo escuro; a primeira é o vermelho da marca.
+const PALETTE = [
+  "oklch(0.64 0.21 25)",
+  "oklch(0.72 0.17 145)",
+  "oklch(0.8 0.15 85)",
+  "oklch(0.7 0.13 235)",
+  "oklch(0.7 0.16 305)",
+  "oklch(0.78 0.12 195)",
+  "oklch(0.74 0.16 55)",
+  "oklch(0.75 0 0)",
+];
 
 // Posição no ranking acumulado depois de cada etapa, para o top 8 do ranking final.
 function trajectoryChart(lines: TrajectoryLine[], stageNames: string[]): string {
@@ -56,9 +66,10 @@ function trajectoryChart(lines: TrajectoryLine[], stageNames: string[]): string 
         `<line x1="${left}" x2="${W - right}" y1="${y(p)}" y2="${y(p)}" class="grid"/><text x="${left - 8}" y="${y(p) + 4}" class="axis" text-anchor="end">${p}º</text>`
     )
     .join("");
-  const xLabels = stageNames
-    .map((n, i) => `<text x="${x(i)}" y="${H - bottom + 20}" class="axis" text-anchor="middle">${esc(n.replace(/ \d{4}$/, ""))}</text>`)
-    .join("");
+  // Nomes de etapa são texto livre e não cabem lado a lado: o eixo usa a ordem.
+  const xLabels =
+    `<text x="${left - 8}" y="${H - bottom + 20}" class="axis" text-anchor="end">etapa</text>` +
+    stageNames.map((_, i) => `<text x="${x(i)}" y="${H - bottom + 20}" class="axis" text-anchor="middle">${i + 1}</text>`).join("");
   const paths = shown
     .map((l, idx) => {
       const color = PALETTE[idx % PALETTE.length];
@@ -83,7 +94,8 @@ function trajectoryChart(lines: TrajectoryLine[], stageNames: string[]): string 
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Posição no ranking depois de cada etapa">${grid}${xLabels}${paths}</svg>`;
 }
 
-export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Date): string {
+// logoDataUri: o public/logo.png em data URI (o HTML é impresso sem servidor).
+export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Date, logoDataUri?: string): string {
   const podium = r.ranking.slice(0, 3);
   const h = r.highlights;
   const final = r.finalStage;
@@ -127,49 +139,74 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
 
   return `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Retrospectiva ${esc(r.seasonName)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap">
 <style>
-  @page { size: A4; margin: 14mm 12mm; }
+  /* Tema escuro do web app (src/app/globals.css): mesmos tokens oklch. */
+  :root {
+    --background: oklch(0.1 0 0); --foreground: oklch(0.95 0 0);
+    --card: oklch(0.16 0 0); --muted: oklch(0.22 0 0); --muted-foreground: oklch(0.6 0 0);
+    --border: oklch(1 0 0 / 10%); --border-soft: oklch(1 0 0 / 6%);
+    --brand: oklch(0.48 0.2 25); --brand-muted: oklch(0.35 0.12 25); --brand-text: oklch(0.64 0.21 25);
+    --felt: oklch(0.18 0.04 145); --up: oklch(0.72 0.17 145); --down: oklch(0.65 0.22 25);
+  }
+  @page { size: A4; margin: 14mm 12mm; background: oklch(0.1 0 0); }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #1c1917; font-size: 10.5pt; margin: 0; }
-  h1 { font-size: 26pt; margin: 0 0 2mm; letter-spacing: -0.02em; }
-  h2 { font-size: 15pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid #b45309; }
-  h3 { font-size: 11pt; margin: 6mm 0 2mm; color: #57534e; text-transform: uppercase; letter-spacing: 0.04em; }
+  html, body { background: var(--background); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Oswald", "Helvetica Neue", Arial, sans-serif; color: var(--foreground); font-size: 10.5pt; margin: 0; letter-spacing: 0.01em; }
+  h1 { font-size: 30pt; font-weight: 700; margin: 0 0 2mm; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.05; }
+  h1 .accent { color: var(--brand-text); }
+  h2 { font-size: 17pt; font-weight: 700; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid var(--brand); text-transform: uppercase; }
+  h3 { font-size: 11pt; font-weight: 600; margin: 5mm 0 2mm; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.06em; }
   section { break-before: page; }
+  h2, h3 { break-after: avoid; }
   .cover { break-before: auto; }
-  .subtitle { color: #57534e; font-size: 12pt; margin-bottom: 8mm; }
-  .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 8mm; }
-  .total { border: 1px solid #e7e5e4; border-radius: 3mm; padding: 3mm; }
-  .total .v { font-size: 14pt; font-weight: 700; }
-  .total .l { color: #78716c; font-size: 8.5pt; }
-  .podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 4mm; align-items: end; margin: 4mm 0 8mm; }
-  .step { text-align: center; border-radius: 3mm 3mm 0 0; padding: 4mm 2mm; background: #fafaf9; border: 1px solid #e7e5e4; }
-  .step.p1 { background: #fef3c7; border-color: #f59e0b; padding-top: 8mm; }
-  .step .pos { font-size: 20pt; font-weight: 800; color: #b45309; }
-  .step .name { font-size: 13pt; font-weight: 700; }
-  .step .pts { color: #57534e; }
+  .cover-head { display: flex; align-items: center; gap: 6mm; margin-bottom: 6mm; }
+  .cover td { padding: 1mm 2mm; }
+  .cover-head img { width: 30mm; height: auto; mix-blend-mode: screen; }
+  .subtitle { color: var(--muted-foreground); font-size: 12pt; text-transform: uppercase; letter-spacing: 0.08em; }
+  .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 6mm; }
+  .total { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--brand); border-radius: 2mm; padding: 3mm; }
+  .total .v { font-size: 16pt; font-weight: 700; }
+  .total .l { color: var(--muted-foreground); font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.04em; }
+  .podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 4mm; align-items: end; margin: 3mm 0 5mm; }
+  .step { text-align: center; border-radius: 2mm 2mm 0 0; padding: 4mm 2mm; background: var(--card); border: 1px solid var(--border); }
+  .step.p1 { background: linear-gradient(180deg, var(--brand-muted), var(--felt)); border-color: var(--brand); padding-top: 9mm; }
+  .step .pos { font-size: 22pt; font-weight: 700; color: var(--brand-text); }
+  .step.p1 .pos { color: var(--foreground); }
+  .step .name { font-size: 14pt; font-weight: 600; text-transform: uppercase; }
+  .step .pts { color: var(--muted-foreground); }
+  .step.p1 .pts { color: oklch(0.85 0 0); }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
-  .card { border: 1px solid #e7e5e4; border-radius: 3mm; padding: 3mm; break-inside: avoid; }
-  .card-title { color: #78716c; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.03em; }
-  .card-body { font-size: 12pt; font-weight: 700; margin-top: 1mm; }
-  .card-detail { color: #57534e; font-size: 9pt; margin-top: 0.5mm; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 2mm; padding: 3mm; break-inside: avoid; }
+  .card-title { color: var(--brand-text); font-size: 8.5pt; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card-body { font-size: 12.5pt; font-weight: 600; margin-top: 1mm; }
+  .card-detail { color: var(--muted-foreground); font-size: 9pt; margin-top: 0.5mm; }
   table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-  th { text-align: left; color: #78716c; font-weight: 600; font-size: 8.5pt; border-bottom: 1px solid #d6d3d1; padding: 1.5mm 2mm; }
-  td { border-bottom: 1px solid #f5f5f4; padding: 1.3mm 2mm; }
+  th { text-align: left; color: var(--muted-foreground); font-weight: 500; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--brand); padding: 1.5mm 2mm; }
+  td { border-bottom: 1px solid var(--border-soft); padding: 0.95mm 2mm; }
+  tbody tr:nth-child(even) td { background: oklch(1 0 0 / 2.5%); }
   tr { break-inside: avoid; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   th.num { text-align: right; }
-  .up { color: #047857; } .down { color: #be123c; } .muted { color: #a8a29e; }
-  .tag { background: #b45309; color: white; border-radius: 1mm; padding: 0 1.2mm; font-size: 8pt; font-weight: 700; }
-  .chart { width: 100%; height: auto; }
-  .chart .grid { stroke: #f0efed; } .chart .axis { font-size: 10px; fill: #78716c; } .chart .legend { font-size: 10.5px; font-weight: 600; }
-  .note { color: #57534e; font-size: 9pt; }
-  .limits { margin-top: 8mm; border-top: 1px solid #e7e5e4; padding-top: 3mm; }
+  .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted-foreground); }
+  .tag { background: var(--brand); color: oklch(0.98 0 0); border-radius: 1mm; padding: 0 1.2mm; font-size: 8pt; font-weight: 600; }
+  .chart { width: 100%; height: auto; background: var(--card); border: 1px solid var(--border); border-radius: 2mm; }
+  .chart .grid { stroke: oklch(1 0 0 / 8%); } .chart .axis { font-size: 10px; fill: var(--muted-foreground); } .chart .legend { font-size: 10.5px; font-weight: 600; }
+  .note { color: var(--muted-foreground); font-size: 9pt; }
+  .limits { margin-top: 5mm; border-top: 1px solid var(--border); padding-top: 3mm; }
   .limits li { margin-bottom: 1mm; }
+  strong { font-weight: 600; }
 </style></head><body>
 
 <div class="cover">
-  <h1>Retrospectiva ${esc(r.seasonName)}</h1>
-  <div class="subtitle">SPQTC · ${t.stages} etapas${final ? ` · final: ${esc(finalLabel)}` : ""}</div>
+  <div class="cover-head">
+    ${logoDataUri ? `<img src="${logoDataUri}" alt="Só Puxa Quem Tem Coragem">` : ""}
+    <div>
+      <h1>Retrospectiva<br><span class="accent">${esc(r.seasonName)}</span></h1>
+      <div class="subtitle">SPQTC · ${t.stages} etapas${final ? ` · final: ${esc(finalLabel)}` : ""}</div>
+    </div>
+  </div>
   <div class="totals">
     <div class="total"><div class="v">${t.stages}</div><div class="l">etapas</div></div>
     <div class="total"><div class="v">${num(t.averageParticipants)}</div><div class="l">participantes por etapa</div></div>
@@ -269,7 +306,7 @@ export function renderRetrospectiveHtml(r: SeasonRetrospective, generatedAt: Dat
     <ul>
       <li>Entram só as etapas Encerradas da temporada. Pontos são os gravados em cada etapa, já com o Multiplicador da final.</li>
       <li>O Eliminador só é registrado em etapas Bounty Builder: Caçadores e Rivalidades cobrem ${r.bountyStages} de ${t.stages} etapas.</li>
-      <li>* Tempo aproximado: o sistema não guarda o início da etapa, então conta do primeiro buy-in confirmado até a última Eliminação. Quem não caiu (o Campeão, ou quem fechou acordo ainda em jogo) conta até o fim da etapa.</li>
+      <li>* Tempo aproximado: o sistema não guarda o início da etapa, então conta do primeiro buy-in confirmado até a última Eliminação. Quem não caiu (o Campeão, ou quem fechou acordo ainda em jogo) conta até o fim da etapa. Etapas lançadas no sistema depois do jogo não têm horário e ficam com "—".</li>
       <li>Médias e percentuais só consideram quem jogou pelo menos ${r.minTournamentsForRates} etapas.</li>
     </ul>
     Gerado em ${new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "America/Sao_Paulo" }).format(generatedAt)}.
