@@ -10,3 +10,4 @@ export { prizeTemplates } from "./prize_templates";
 export type { PrizeTemplateLevels } from "./prize_templates";
 export { participants } from "./participants";
 export { transactions } from "./transactions";
+export { badges } from "./badges";

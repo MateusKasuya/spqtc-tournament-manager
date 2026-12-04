@@ -1,0 +1,69 @@
+import { db } from "@/db";
+import { badges, seasons } from "@/db/schema";
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import type { BadgeType } from "@/lib/season-badges";
+
+// Insígnias de um Jogador (perfil), da temporada mais recente para a mais antiga;
+// na mesma temporada, o Pódio antes do Campeão da etapa final.
+export async function getPlayerBadges(playerId: number) {
+  return db
+    .select({
+      seasonId: badges.seasonId,
+      seasonName: seasons.name,
+      type: badges.type,
+      position: badges.position,
+      tournamentId: badges.tournamentId,
+    })
+    .from(badges)
+    .innerJoin(seasons, eq(badges.seasonId, seasons.id))
+    .where(eq(badges.playerId, playerId))
+    .orderBy(desc(seasons.startDate), desc(seasons.id), desc(badges.type), asc(badges.position));
+}
+
+// Um ícone da tabela do ranking: as Insígnias de mesmo tipo (e, no Pódio, mesma
+// posição) de um Jogador, com as temporadas de cada uma para o tooltip.
+export interface RankingBadgeGroup {
+  type: BadgeType;
+  position: number | null;
+  count: number;
+  seasons: { seasonId: number; seasonName: string }[];
+}
+
+// Pódio (1º, 2º, 3º) antes do Campeão da etapa final.
+const groupOrder = (group: { type: BadgeType; position: number | null }) =>
+  group.type === "season_podium" ? (group.position ?? 0) : Number.MAX_SAFE_INTEGER;
+
+// Insígnias de um conjunto de Jogadores (tabela do ranking), por playerId.
+// Quem não tem Insígnia fica fora do resultado.
+export async function getRankingBadges(playerIds: number[]): Promise<Record<number, RankingBadgeGroup[]>> {
+  if (playerIds.length === 0) return {};
+
+  const rows = await db
+    .select({
+      playerId: badges.playerId,
+      type: badges.type,
+      position: badges.position,
+      seasonId: badges.seasonId,
+      seasonName: seasons.name,
+    })
+    .from(badges)
+    .innerJoin(seasons, eq(badges.seasonId, seasons.id))
+    .where(inArray(badges.playerId, playerIds))
+    .orderBy(asc(seasons.startDate), asc(seasons.id));
+
+  const result: Record<number, RankingBadgeGroup[]> = {};
+  for (const row of rows) {
+    const groups = (result[row.playerId] ??= []);
+    let group = groups.find((g) => g.type === row.type && g.position === row.position);
+    if (!group) {
+      group = { type: row.type, position: row.position, count: 0, seasons: [] };
+      groups.push(group);
+    }
+    group.count += 1;
+    group.seasons.push({ seasonId: row.seasonId, seasonName: row.seasonName });
+  }
+  for (const groups of Object.values(result)) {
+    groups.sort((a, b) => groupOrder(a) - groupOrder(b));
+  }
+  return result;
+}

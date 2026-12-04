@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/get-profile";
 import { getSeasonRanking, getSeasonPointsByTournament, getSeasonRankingFund } from "@/db/queries/ranking";
+import { getRankingBadges } from "@/db/queries/badges";
 import { getActiveSeason, getSeasons } from "@/db/queries/seasons";
 import { getTournaments } from "@/db/queries/tournaments";
 import { RankingTable } from "@/components/ranking/ranking-table";
@@ -40,6 +41,8 @@ export default async function RankingPage({
     getSeasonRankingFund(selectedSeasonId),
   ]);
 
+  const badgesByPlayer = await getRankingBadges(ranking.map((entry) => entry.playerId));
+
   const seasonTournaments = allTournaments
     .filter((t) => t.seasonId === selectedSeasonId && t.status === "finished")
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -71,6 +74,7 @@ export default async function RankingPage({
         ranking={ranking}
         pointsByTournament={pointsByTournament}
         seasonTournaments={seasonTournaments}
+        badgesByPlayer={badgesByPlayer}
       />
     </div>
   );

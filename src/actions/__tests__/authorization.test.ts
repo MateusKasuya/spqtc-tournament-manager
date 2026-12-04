@@ -82,6 +82,8 @@ const ADMIN_ACTIONS: Record<string, { module: object; actions: Record<string, Ad
       createSeason: () => seasonActions.createSeason(form({ name: "Temporada", startDate: "2026-01-01" })),
       deleteSeason: (f) => seasonActions.deleteSeason(f.season),
       toggleSeasonActive: (f) => seasonActions.toggleSeasonActive(f.season),
+      closeSeason: (f) => seasonActions.closeSeason(f.season),
+      reopenSeason: (f) => seasonActions.reopenSeason(f.season),
     },
   },
   players: {
@@ -118,6 +120,7 @@ const MUTABLE_TABLES = [
   schema.players,
   schema.blindTemplates,
   schema.prizeTemplates,
+  schema.badges,
 ];
 
 async function dumpDb() {

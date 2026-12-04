@@ -4,6 +4,7 @@ import { getSeasons } from "@/db/queries/seasons";
 import { SeasonFormDialog } from "@/components/tournament/season-form-dialog";
 import { ToggleSeasonButton } from "@/components/season/toggle-season-button";
 import { DeleteSeasonButton } from "@/components/season/delete-season-button";
+import { SeasonClosingButton } from "@/components/season/season-closing-button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +52,9 @@ export default async function TemporadasPage() {
                   {season.isActive && (
                     <Badge variant="default" className="text-xs">Ativa</Badge>
                   )}
+                  {season.closedAt && (
+                    <Badge variant="secondary" className="text-xs">Encerrada</Badge>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Desde {format(new Date(season.startDate), "d MMM yyyy", { locale: ptBR })}
@@ -60,9 +64,10 @@ export default async function TemporadasPage() {
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                {!season.isActive && (
+                {!season.isActive && !season.closedAt && (
                   <ToggleSeasonButton seasonId={season.id} />
                 )}
+                <SeasonClosingButton seasonId={season.id} closed={season.closedAt !== null} />
                 <DeleteSeasonButton seasonId={season.id} />
               </div>
             </div>
