@@ -13,6 +13,9 @@ export const tournaments = pgTable("tournaments", {
   status: text("status", {
     enum: ["pending", "running", "finished", "cancelled"],
   }).notNull().default("pending"),
+  // Quando o Status virou Encerrado; nulo fora dele e nos Encerrados antes do
+  // campo existir. Desempata a Etapa final do mesmo dia (ADR 0006).
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
   buyInAmount: integer("buy_in_amount").notNull(),
   rebuyAmount: integer("rebuy_amount").notNull().default(0),
   addonAmount: integer("addon_amount").notNull().default(0),

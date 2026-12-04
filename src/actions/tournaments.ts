@@ -241,9 +241,10 @@ export async function updateTournamentStatus(
       return { error: "Transicao de status invalida" };
     }
 
+    const now = new Date();
     await tx
       .update(tournaments)
-      .set({ status, updatedAt: new Date() })
+      .set({ status, finishedAt: status === "finished" ? now : null, updatedAt: now })
       .where(eq(tournaments.id, id));
 
     if (status === "finished") {

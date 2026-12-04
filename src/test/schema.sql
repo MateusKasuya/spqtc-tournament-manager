@@ -96,6 +96,7 @@ CREATE TABLE "tournaments" (
 	"name" text NOT NULL,
 	"date" timestamp with time zone NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
+	"finished_at" timestamp with time zone,
 	"buy_in_amount" integer NOT NULL,
 	"rebuy_amount" integer DEFAULT 0 NOT NULL,
 	"addon_amount" integer DEFAULT 0 NOT NULL,

@@ -37,6 +37,23 @@ export function seasonRankingRows(executor: LedgerExecutor, seasonId: number) {
     );
 }
 
+// Campeão de cada etapa Encerrada da temporada: quem tem a Posição final 1,
+// inclusive por acordo (ADR 0005). Etapa sem Campeão fica fora do mapa.
+export async function seasonChampions(executor: LedgerExecutor, seasonId: number) {
+  const rows = await executor
+    .select({ tournamentId: participants.tournamentId, playerId: participants.playerId })
+    .from(participants)
+    .innerJoin(tournaments, eq(participants.tournamentId, tournaments.id))
+    .where(
+      and(
+        eq(tournaments.seasonId, seasonId),
+        eq(tournaments.status, "finished"),
+        eq(participants.finishPosition, 1)
+      )
+    );
+  return new Map(rows.map((row) => [row.tournamentId, row.playerId]));
+}
+
 export const getSeasonRanking = unstable_cache(
   async (seasonId: number) => seasonRankingRows(db, seasonId),
   ["season-ranking"],
