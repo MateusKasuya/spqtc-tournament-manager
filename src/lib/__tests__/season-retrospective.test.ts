@@ -424,6 +424,32 @@ describe("buildSeasonRetrospective: tempo de mesa (aproximado)", () => {
     expect(statsOf(retro, 2).averageSurvivalMinutes).toBe(165);
     expect(retro.highlights.longestAverageSurvival).toEqual({ value: 165, names: ["Bia"] });
   });
+
+  it("etapa lançada depois do jogo (buy-in depois das Eliminações, todas no mesmo horário) fica sem tempo", () => {
+    const lancadaDepois = buildSeasonRetrospective(
+      input(
+        [tournament(1, { startedAt: at(20) }), tournament(2, { startedAt: new Date(Date.UTC(2026, 3, 5, 19)) })],
+        [
+          entry(1, 1, 1), entry(1, 2, 2, { eliminatedAt: at(22) }),
+          // etapa 2: Eliminações gravadas com a data da etapa, buy-in só no lançamento
+          entry(2, 1, 1), entry(2, 2, 2, { eliminatedAt: at(22) }), entry(2, 3, 3, { eliminatedAt: at(22) }),
+        ]
+      )
+    );
+    expect(lancadaDepois.stages.map((s) => s.durationMinutes)).toEqual([120, null]);
+    expect(lancadaDepois.shortestStage).toEqual({ name: "Etapa 1", durationMinutes: 120 });
+    expect(statsOf(lancadaDepois, 1).averageSurvivalMinutes).toBe(120);
+  });
+
+  it("todas as Eliminações no mesmo horário não dão linha do tempo, mesmo depois do buy-in", () => {
+    const semHorario = buildSeasonRetrospective(
+      input(
+        [tournament(1, { startedAt: at(20) })],
+        [entry(1, 1, 1), entry(1, 2, 2, { eliminatedAt: at(22) }), entry(1, 3, 3, { eliminatedAt: at(22) })]
+      )
+    );
+    expect(semHorario.stages[0].durationMinutes).toBeNull();
+  });
 });
 
 describe("buildSeasonRetrospective: desempate final igual ao da tela /ranking", () => {
