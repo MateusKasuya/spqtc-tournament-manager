@@ -2,9 +2,13 @@
 
 import { requireAdmin } from "@/lib/require-admin";
 import { db } from "@/db";
-import { seasons, tournaments } from "@/db/schema";
+import { badges, seasons, tournaments } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { seasonRankingRows } from "@/db/queries/ranking";
+import { seasonBadges } from "@/lib/season-badges";
+import { SEASON_OPEN_TOURNAMENT_ERROR } from "@/lib/season-status";
+import type { LedgerExecutor } from "@/db/ledger/knockout-ledger";
 import { z } from "zod";
 
 const seasonSchema = z.object({
@@ -68,13 +72,99 @@ export async function toggleSeasonActive(id: number) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth;
 
-  await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
+    const season = await lockAndReadSeason(tx, id);
+    if (!season) return { error: SEASON_NOT_FOUND };
+    if (season.closedAt) {
+      return { error: "Temporada encerrada nao pode ser ativada; reabra a temporada antes" };
+    }
     await tx.update(seasons).set({ isActive: false });
     await tx.update(seasons).set({ isActive: true }).where(eq(seasons.id, id));
+    return null;
   });
+  if (result) return result;
 
   revalidatePath("/temporadas");
   revalidatePath("/ranking");
   revalidatePath("/torneios");
   return { success: "Temporada ativada!" };
+}
+
+// Encerrar e Reabrir mudam o ranking congelado, as temporadas e as Insígnias
+// mostradas no perfil de cada Jogador.
+function revalidateSeasonClosing() {
+  revalidateTag("ranking", { expire: 0 });
+  revalidatePath("/ranking");
+  revalidatePath("/temporadas");
+  revalidatePath("/torneios");
+  revalidatePath("/jogadores", "layout");
+}
+
+const SEASON_NOT_FOUND = "Temporada nao encontrada";
+
+async function lockAndReadSeason(tx: LedgerExecutor, id: number) {
+  const [season] = await tx
+    .select({ closedAt: seasons.closedAt })
+    .from(seasons)
+    .where(eq(seasons.id, id))
+    .for("update");
+  return season ?? null;
+}
+
+export async function closeSeason(id: number) {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth;
+
+  const result = await db.transaction(async (tx) => {
+    const season = await lockAndReadSeason(tx, id);
+    if (!season) return { error: SEASON_NOT_FOUND };
+    if (season.closedAt) return { error: "Temporada ja esta encerrada" };
+    // Trava os torneios da temporada e relê o Status: um torneio não pode ser
+    // Encerrado ou redistribuído no meio do congelamento do ranking.
+    const stages = await tx
+      .select({ status: tournaments.status })
+      .from(tournaments)
+      .where(eq(tournaments.seasonId, id))
+      .for("update");
+    if (stages.some((t) => t.status === "pending" || t.status === "running")) {
+      return { error: SEASON_OPEN_TOURNAMENT_ERROR };
+    }
+
+    const ranking = await seasonRankingRows(tx, id);
+    const toGrant = seasonBadges({
+      ranking: ranking.map((row) => ({
+        playerId: row.playerId,
+        points: Number(row.totalPoints ?? 0),
+        wins: Number(row.wins),
+        bestPosition: Number(row.bestPosition),
+      })),
+    });
+    if (toGrant.length > 0) {
+      await tx.insert(badges).values(toGrant.map((badge) => ({ ...badge, seasonId: id })));
+    }
+    await tx.update(seasons).set({ closedAt: new Date(), isActive: false }).where(eq(seasons.id, id));
+    return null;
+  });
+  if (result) return result;
+
+  revalidateSeasonClosing();
+  return { success: "Temporada encerrada!" };
+}
+
+export async function reopenSeason(id: number) {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth;
+
+  const result = await db.transaction(async (tx) => {
+    const season = await lockAndReadSeason(tx, id);
+    if (!season) return { error: SEASON_NOT_FOUND };
+    if (!season.closedAt) return { error: "Temporada nao esta encerrada" };
+    await tx.delete(badges).where(eq(badges.seasonId, id));
+    await tx.update(seasons).set({ closedAt: null }).where(eq(seasons.id, id));
+    return null;
+  });
+  if (result) return result;
+
+  revalidateSeasonClosing();
+  return { success: "Temporada reaberta!" };
 }

@@ -3,6 +3,7 @@ import { getProfile } from "@/lib/get-profile";
 import { getPlayerById } from "@/db/queries/players";
 import { getPlayerStats, getPlayerSeasonHistory } from "@/db/queries/ranking";
 import { getActiveSeason } from "@/db/queries/seasons";
+import { getPlayerBadges } from "@/db/queries/badges";
 import { PlayerProfile } from "@/components/player/player-profile";
 
 export default async function PlayerProfilePage({
@@ -24,12 +25,13 @@ export default async function PlayerProfilePage({
 
   if (!player) notFound();
 
-  const [stats, seasonHistory] = await Promise.all([
+  const [stats, seasonHistory, badges] = await Promise.all([
     getPlayerStats(playerId).catch((err) => { console.error("getPlayerStats error:", err); throw err; }),
     (activeSeason
       ? getPlayerSeasonHistory(playerId, activeSeason.id)
       : Promise.resolve([])
     ).catch((err) => { console.error("getPlayerSeasonHistory error:", err); throw err; }),
+    getPlayerBadges(playerId).catch((err) => { console.error("getPlayerBadges error:", err); throw err; }),
   ]);
 
   return (
@@ -38,6 +40,7 @@ export default async function PlayerProfilePage({
       stats={stats}
       seasonHistory={seasonHistory}
       seasonName={activeSeason?.name ?? null}
+      badges={badges}
     />
   );
 }

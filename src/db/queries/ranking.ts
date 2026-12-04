@@ -2,37 +2,43 @@ import { db } from "@/db";
 import { participants, players, tournaments } from "@/db/schema";
 import { eq, and, sum, count, desc, asc, sql, isNotNull } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
+import type { LedgerExecutor } from "@/db/ledger/knockout-ledger";
+
+// Agregação do ranking da temporada: torneios Encerrados, Posição final presente.
+// Recebe o executor para que Encerrar temporada leia o mesmo ranking dentro da
+// sua transação. O desempate por nome é só da exibição.
+export function seasonRankingRows(executor: LedgerExecutor, seasonId: number) {
+  return executor
+    .select({
+      playerId: participants.playerId,
+      playerName: players.name,
+      playerNickname: players.nickname,
+      totalPoints: sum(participants.pointsEarned).as("total_points"),
+      tournamentsPlayed: count(participants.id).as("tournaments_played"),
+      bestPosition: sql<number>`MIN(${participants.finishPosition})`.as("best_position"),
+      wins: sql<number>`COUNT(CASE WHEN ${participants.finishPosition} = 1 THEN 1 END)`.as("wins"),
+    })
+    .from(participants)
+    .innerJoin(players, eq(participants.playerId, players.id))
+    .innerJoin(tournaments, eq(participants.tournamentId, tournaments.id))
+    .where(
+      and(
+        eq(tournaments.seasonId, seasonId),
+        eq(tournaments.status, "finished"),
+        isNotNull(participants.finishPosition)
+      )
+    )
+    .groupBy(participants.playerId, players.name, players.nickname)
+    .orderBy(
+      desc(sql`total_points`),
+      desc(sql`wins`),
+      asc(sql`best_position`),
+      asc(players.name)
+    );
+}
 
 export const getSeasonRanking = unstable_cache(
-  async (seasonId: number) => {
-    return db
-      .select({
-        playerId: participants.playerId,
-        playerName: players.name,
-        playerNickname: players.nickname,
-        totalPoints: sum(participants.pointsEarned).as("total_points"),
-        tournamentsPlayed: count(participants.id).as("tournaments_played"),
-        bestPosition: sql<number>`MIN(${participants.finishPosition})`.as("best_position"),
-        wins: sql<number>`COUNT(CASE WHEN ${participants.finishPosition} = 1 THEN 1 END)`.as("wins"),
-      })
-      .from(participants)
-      .innerJoin(players, eq(participants.playerId, players.id))
-      .innerJoin(tournaments, eq(participants.tournamentId, tournaments.id))
-      .where(
-        and(
-          eq(tournaments.seasonId, seasonId),
-          eq(tournaments.status, "finished"),
-          isNotNull(participants.finishPosition)
-        )
-      )
-      .groupBy(participants.playerId, players.name, players.nickname)
-      .orderBy(
-        desc(sql`total_points`),
-        desc(sql`wins`),
-        asc(sql`best_position`),
-        asc(players.name)
-      );
-  },
+  async (seasonId: number) => seasonRankingRows(db, seasonId),
   ["season-ranking"],
   { revalidate: 60, tags: ["ranking"] }
 );

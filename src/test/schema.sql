@@ -1,3 +1,15 @@
+CREATE TABLE "badges" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"player_id" integer NOT NULL,
+	"season_id" integer NOT NULL,
+	"type" text NOT NULL,
+	"position" integer,
+	"tournament_id" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "badges_season_id_player_id_type_unique" UNIQUE("season_id","player_id","type")
+);
+
 CREATE TABLE "blind_structures" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"tournament_id" integer NOT NULL,
@@ -72,6 +84,7 @@ CREATE TABLE "seasons" (
 	"start_date" date NOT NULL,
 	"end_date" date,
 	"is_active" boolean DEFAULT true NOT NULL,
+	"closed_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
@@ -129,6 +142,9 @@ CREATE TABLE "users" (
 	CONSTRAINT "users_nickname_unique" UNIQUE("nickname")
 );
 
+ALTER TABLE "badges" ADD CONSTRAINT "badges_player_id_players_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."players"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "badges" ADD CONSTRAINT "badges_season_id_seasons_id_fk" FOREIGN KEY ("season_id") REFERENCES "public"."seasons"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "badges" ADD CONSTRAINT "badges_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "blind_structures" ADD CONSTRAINT "blind_structures_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "blind_templates" ADD CONSTRAINT "blind_templates_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "participants" ADD CONSTRAINT "participants_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE cascade ON UPDATE no action;
@@ -141,5 +157,6 @@ ALTER TABLE "tournaments" ADD CONSTRAINT "tournaments_created_by_users_id_fk" FO
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_player_id_players_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."players"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_related_participant_id_participants_id_fk" FOREIGN KEY ("related_participant_id") REFERENCES "public"."participants"("id") ON DELETE set null ON UPDATE no action;
+CREATE INDEX "badges_player_idx" ON "badges" USING btree ("player_id");
 CREATE INDEX "tournaments_season_status_idx" ON "tournaments" USING btree ("season_id","status");
 CREATE INDEX "transactions_tournament_id_idx" ON "transactions" USING btree ("tournament_id");

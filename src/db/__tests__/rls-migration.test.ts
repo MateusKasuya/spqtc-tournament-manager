@@ -138,7 +138,7 @@ describe("migration de RLS nas tabelas public", () => {
     });
 
     it("logado não lê o que a mesa não usa", async () => {
-      for (const t of ["players", "transactions", "seasons", "blind_templates", "prize_templates"]) {
+      for (const t of ["players", "transactions", "seasons", "blind_templates", "prize_templates", "badges"]) {
         expect((await as(pg, "authenticated", ME, `SELECT * FROM ${t}`)).rows).toEqual([]);
       }
     });
