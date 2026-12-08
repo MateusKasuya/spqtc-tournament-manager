@@ -126,6 +126,26 @@ _Avoid_: score
 Fator da etapa sobre os pontos da Posição final, de 1x a 10x com até 2 casas; o padrão é 1x. Serve à etapa final da temporada, que pode valer mais. Não multiplica o bônus de Knockout. É um dos dados do torneio: editável só em Pendente ou Rodando, então fica fixo depois de Encerrar. Não existe marca de "etapa final" separada: no ranking da temporada, a etapa com multiplicador diferente de 1x aparece com o fator ("2x").
 _Avoid_: peso, etapa final (como campo)
 
+**Encerrar temporada**:
+Ato que fecha a temporada: congela o ranking final e grava as Insígnias dela. Vale também para temporadas antigas cujo ranking está completo no app. É recusado enquanto a temporada tem torneio Pendente ou Rodando. Uma temporada sem etapa Encerrada pode ser encerrada e não dá Insígnia. Depois de encerrada, a temporada não volta a ser a ativa e seus torneios ficam travados: nada é criado, editado ou redistribuído nela.
+
+**Reabrir temporada**:
+Desfaz Encerrar temporada para corrigir um erro: apaga as Insígnias da temporada e destrava seus torneios. Encerrar de novo grava as Insígnias outra vez.
+
+**Etapa final**:
+A última etapa Encerrada da temporada, por data, no momento de Encerrar temporada; entre etapas da mesma data, a Encerrada por último. É derivada: não é um campo do torneio nem depende do Multiplicador de pontos.
+_Avoid_: etapa com multiplicador
+
+**Insígnia**:
+Reconhecimento permanente dado a um Jogador ao Encerrar temporada. Fica com o Jogador nas temporadas seguintes. Há dois tipos: Pódio da temporada e Campeão da etapa final.
+_Avoid_: badge, medalha, troféu
+
+**Pódio da temporada**:
+Insígnia de 1º, 2º ou 3º no ranking final da temporada. Quem empata em pontos, vitórias e melhor posição divide a posição (dois 2º, e o seguinte é o 4º, fora do pódio): o nome não desempata.
+
+**Campeão da etapa final**:
+Insígnia do Campeão da Etapa final: quem tem a Posição final 1, inclusive por acordo, e não necessariamente o Coroado.
+
 ### Knockout
 
 **Knockout**:

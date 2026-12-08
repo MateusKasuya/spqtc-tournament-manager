@@ -14,6 +14,7 @@ import { ptBR } from "date-fns/locale";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { PlayerBalanceChart } from "./player-balance-chart";
+import { PlayerBadges, type PlayerBadge } from "./player-badges";
 
 interface PlayerProfileProps {
   player: { id: number; name: string; nickname: string | null };
@@ -40,6 +41,7 @@ interface PlayerProfileProps {
     addonCount: number;
   }[];
   seasonName: string | null;
+  badges: PlayerBadge[];
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
@@ -53,7 +55,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function PlayerProfile({ player, stats, seasonHistory, seasonName }: PlayerProfileProps) {
+export function PlayerProfile({ player, stats, seasonHistory, seasonName, badges }: PlayerProfileProps) {
   const totalGastos = seasonHistory.reduce((sum, e) => {
     return sum + entryTotalPaid(e);
   }, 0);
@@ -97,6 +99,8 @@ export function PlayerProfile({ player, stats, seasonHistory, seasonName }: Play
           value={stats?.bestPosition ? `${stats.bestPosition}°` : "-"}
         />
       </div>
+
+      <PlayerBadges badges={badges} />
 
       {chartData.length > 1 && (
         <Card>

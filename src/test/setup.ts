@@ -1,6 +1,6 @@
 import { vi, beforeAll, afterEach } from "vitest";
 import { migrateTestDb, resetTestDb, testDb } from "@/test/db";
-import { users, tournaments, players, participants, seasons } from "@/db/schema";
+import { users, tournaments, players, participants, seasons, badges } from "@/db/schema";
 
 vi.mock("@/db", async () => ({ db: (await import("@/test/db")).testDb }));
 
@@ -60,6 +60,12 @@ export async function seedPlayer(name = "P") {
 export async function seedSeason(name = "S") {
   const [s] = await testDb.insert(seasons).values({ name, startDate: "2026-01-01" }).returning();
   return s.id;
+}
+
+// Insígnia gravada à mão, para testar a leitura sem passar por Encerrar temporada.
+export async function seedBadge(badge: typeof badges.$inferInsert) {
+  const [b] = await testDb.insert(badges).values(badge).returning();
+  return b.id;
 }
 
 export async function seedParticipant(

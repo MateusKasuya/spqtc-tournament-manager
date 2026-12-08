@@ -6,5 +6,7 @@ export const seasons = pgTable("seasons", {
   startDate: date("start_date").notNull(),
   endDate: date("end_date"),
   isActive: boolean("is_active").notNull().default(true),
+  // Encerrar temporada (CONTEXT.md): nula enquanto aberta. Independente de isActive.
+  closedAt: timestamp("closed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

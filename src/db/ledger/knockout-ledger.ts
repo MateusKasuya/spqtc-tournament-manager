@@ -14,7 +14,8 @@ import {
   type LedgerSnapshot,
   type UndoRequest,
 } from "@/lib/knockout-ledger";
-import { statusAllows, type StatusRule } from "@/lib/tournament-status";
+import type { StatusRule } from "@/lib/tournament-status";
+import { tournamentPreconditionError } from "@/db/queries/tournaments";
 
 export type LedgerExecutor = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -84,8 +85,11 @@ export async function lockAndReadTournament(tx: LedgerExecutor, tournamentId: nu
   return tournament ?? null;
 }
 
-// Trava o torneio, relê a linha e confere o Status relido pela regra: devolve o
-// torneio ou a recusa em pt-BR, no mesmo formato de `getTournamentRequiringStatus`.
+// Trava o torneio, relê a linha e confere o Status relido pela regra e a
+// temporada relida (Trava da temporada encerrada): devolve o torneio ou a
+// recusa em pt-BR, no mesmo formato de `getTournamentRequiringStatus`. A
+// temporada é relida sem trava: Encerrar temporada trava os torneios dela,
+// então espera este torneio ou já gravou o encerramento que esta leitura vê.
 export async function lockTournamentRequiringStatus(
   tx: LedgerExecutor,
   tournamentId: number,
@@ -93,7 +97,8 @@ export async function lockTournamentRequiringStatus(
 ): Promise<{ tournament: typeof tournaments.$inferSelect } | { error: string }> {
   const tournament = await lockAndReadTournament(tx, tournamentId);
   if (!tournament) return { error: "Torneio nao encontrado" };
-  if (!statusAllows(rule, tournament.status)) return { error: rule.error };
+  const error = await tournamentPreconditionError(tx, tournament, rule);
+  if (error) return { error };
   return { tournament };
 }
 

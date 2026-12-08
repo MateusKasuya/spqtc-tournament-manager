@@ -402,6 +402,41 @@ describe("updateTournamentStatus: transicoes do Status do torneio", () => {
     expect(await updateTournamentStatus(999999, "finished")).toEqual({ error: "Torneio nao encontrado" });
   });
 
+  // "Encerrado em" desempata a Etapa final do mesmo dia (#184).
+  async function finishedAtOf(t: number) {
+    const [row] = await testDb.select({ finishedAt: tournaments.finishedAt }).from(tournaments).where(eq(tournaments.id, t));
+    return row.finishedAt;
+  }
+
+  it.each(["pending", "running"] as const)("Encerrar a partir de %s grava quando foi Encerrado", async (from) => {
+    const t = await seedTournament({ status: from });
+    const before = Date.now();
+
+    expect(await updateTournamentStatus(t, "finished")).toEqual({ success: true });
+    const finishedAt = await finishedAtOf(t);
+    expect(finishedAt).toBeInstanceOf(Date);
+    expect(finishedAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+  });
+
+  it("re-encerrar nao muda quando foi Encerrado", async () => {
+    const t = await seedTournament({ status: "running" });
+    expect(await updateTournamentStatus(t, "finished")).toEqual({ success: true });
+    const first = await finishedAtOf(t);
+
+    expect(await updateTournamentStatus(t, "finished")).toEqual({ success: true });
+    expect(await finishedAtOf(t)).toEqual(first);
+  });
+
+  it.each([["pending", "running"], ["pending", "cancelled"], ["running", "cancelled"]] as const)(
+    "%s -> %s deixa sem 'encerrado em'",
+    async (from, to) => {
+      const t = await seedTournament({ status: from, finishedAt: new Date("2026-01-01T00:00:00Z") });
+
+      expect(await updateTournamentStatus(t, to)).not.toHaveProperty("error");
+      expect(await finishedAtOf(t)).toBeNull();
+    }
+  );
+
   it("re-encerrar torneio Encerrado e sucesso sem efeito", async () => {
     const t = await seedTournament({ status: "finished" });
     const before = await dumpDb();
