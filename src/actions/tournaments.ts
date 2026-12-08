@@ -17,6 +17,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { clockStateColumns, getTournamentRequiringStatus } from "@/db/queries/tournaments";
 import { hasAddon, hasConfirmedBuyIn } from "@/db/queries/participants";
+import { isSeasonClosed } from "@/db/queries/seasons";
+import { SEASON_CLOSED_ERROR } from "@/lib/season-status";
 import { alwaysChanges, applyClockTransition } from "@/db/ledger/tournament-clock";
 import { buyInBelowRankingFeeError, lockedFieldError } from "@/lib/tournament-edit";
 import {
@@ -129,8 +131,10 @@ export async function createTournament(formData: FormData) {
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const belowFee = buyInBelowRankingFeeError(parsed.data);
   if (belowFee) return { error: belowFee };
+  if (await isSeasonClosed(db, parsed.data.seasonId)) return { error: SEASON_CLOSED_ERROR };
 
   const tournament = await db.transaction(async (tx) => {
+    if (await isSeasonClosed(tx, parsed.data.seasonId, { lock: "share" })) return null;
     const [created] = await tx
       .insert(tournaments)
       .values({
@@ -157,6 +161,7 @@ export async function createTournament(formData: FormData) {
 
     return created;
   });
+  if (!tournament) return { error: SEASON_CLOSED_ERROR };
 
   revalidatePath("/torneios");
   redirect(`/torneios/${tournament.id}`);
@@ -190,15 +195,25 @@ export async function updateTournament(id: number, formData: FormData) {
 
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
+  // A temporada de origem é conferida pela precondição do torneio; a de destino, aqui.
   const loaded = await getTournamentRequiringStatus(id, STATUS_RULES.tournamentData);
   if ("error" in loaded) return loaded;
+  if (await isSeasonClosed(db, parsed.data.seasonId)) return { error: SEASON_CLOSED_ERROR };
 
-  // Trava a linha e relê: um buy-in confirmado ou uma troca de Status no meio
-  // não pode furar a checagem dos campos travados.
+  // Trava a linha e relê: um buy-in confirmado, uma troca de Status ou um
+  // Encerrar temporada no meio não pode furar a checagem dos campos travados.
   const refusal = await db.transaction(async (tx) => {
     const reread = await lockTournamentRequiringStatus(tx, id, STATUS_RULES.tournamentData);
     if ("error" in reread) return reread.error;
     const current = reread.tournament;
+    // Mover para outra temporada trava a de destino: Encerrar temporada só
+    // trava os torneios que já estão nela.
+    if (
+      parsed.data.seasonId !== current.seasonId &&
+      (await isSeasonClosed(tx, parsed.data.seasonId, { lock: "share" }))
+    ) {
+      return SEASON_CLOSED_ERROR;
+    }
 
     const facts = { hasConfirmedBuyIn: await hasConfirmedBuyIn(id, tx), hasAddon: await hasAddon(id, tx) };
     const locked = lockedFieldError(current, facts, parsed.data);
@@ -235,6 +250,8 @@ export async function updateTournamentStatus(
   const outcome = await db.transaction(async (tx): Promise<{ error: string } | { applied: boolean }> => {
     const current = await lockAndReadTournament(tx, id);
     if (!current) return { error: "Torneio nao encontrado" };
+    // Antes do no-op de re-encerrar: numa temporada encerrada nada muda o Status.
+    if (await isSeasonClosed(tx, current.seasonId)) return { error: SEASON_CLOSED_ERROR };
     // Re-encerrar é no-op silencioso de sucesso: não recalcula os pontos.
     if (status === "finished" && current.status === "finished") return { applied: false };
     if (!TOURNAMENT_STATUS_TRANSITIONS[current.status].includes(status)) {

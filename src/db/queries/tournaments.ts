@@ -3,6 +3,9 @@ import { tournaments, seasons, blindStructures, prizeStructures } from "@/db/sch
 import { eq, desc } from "drizzle-orm";
 import { MESA_CONFIG_COLUMNS, type MesaConfigKey } from "@/lib/mesa-snapshot";
 import { statusAllows, type StatusRule } from "@/lib/tournament-status";
+import { SEASON_CLOSED_ERROR } from "@/lib/season-status";
+import { isSeasonClosed } from "@/db/queries/seasons";
+import type { LedgerExecutor } from "@/db/ledger/knockout-ledger";
 
 export async function getTournaments() {
   return db
@@ -37,15 +40,31 @@ export async function getTournamentById(id: number) {
   return tournament ?? null;
 }
 
+type Tournament = typeof tournaments.$inferSelect;
+
+// Precondições do torneio comuns às actions, na leitura de fora e na releitura
+// sob trava: o Status pela regra e a Trava da temporada encerrada.
+export async function tournamentPreconditionError(
+  executor: LedgerExecutor,
+  tournament: Tournament,
+  rule: StatusRule
+): Promise<string | null> {
+  if (!statusAllows(rule, tournament.status)) return rule.error;
+  if (await isSeasonClosed(executor, tournament.seasonId)) return SEASON_CLOSED_ERROR;
+  return null;
+}
+
 // Torneio para uma action que exige um Status do torneio (regra em
-// `STATUS_RULES`): devolve o torneio ou a recusa em pt-BR para a action repassar.
+// `STATUS_RULES`) e uma temporada aberta: devolve o torneio ou a recusa em
+// pt-BR para a action repassar.
 export async function getTournamentRequiringStatus(
   id: number,
   rule: StatusRule
-): Promise<{ tournament: typeof tournaments.$inferSelect } | { error: string }> {
+): Promise<{ tournament: Tournament } | { error: string }> {
   const tournament = await getTournamentById(id);
   if (!tournament) return { error: "Torneio nao encontrado" };
-  if (!statusAllows(rule, tournament.status)) return { error: rule.error };
+  const error = await tournamentPreconditionError(db, tournament, rule);
+  if (error) return { error };
   return { tournament };
 }
 
