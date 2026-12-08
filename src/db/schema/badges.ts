@@ -9,6 +9,7 @@ export const badges = pgTable("badges", {
   id: serial("id").primaryKey(),
   playerId: integer("player_id").references(() => players.id).notNull(),
   seasonId: integer("season_id").references(() => seasons.id).notNull(),
+  // Sem `.default()`: nenhum tipo é o natural; quem grava sempre diz qual.
   type: text("type", { enum: ["season_podium", "final_stage_champion"] }).notNull(),
   // 1 a 3 no Pódio da temporada; nula no Campeão da etapa final.
   position: integer("position"),

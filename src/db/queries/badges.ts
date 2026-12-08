@@ -1,12 +1,12 @@
 import { db } from "@/db";
 import { badges, seasons } from "@/db/schema";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import type { BadgeType } from "@/lib/season-badges";
+import { compareBadges, type BadgeType } from "@/lib/season-badges";
 
 // Insígnias de um Jogador (perfil), da temporada mais recente para a mais antiga;
 // na mesma temporada, o Pódio antes do Campeão da etapa final.
 export async function getPlayerBadges(playerId: number) {
-  return db
+  const rows = await db
     .select({
       seasonId: badges.seasonId,
       seasonName: seasons.name,
@@ -17,7 +17,11 @@ export async function getPlayerBadges(playerId: number) {
     .from(badges)
     .innerJoin(seasons, eq(badges.seasonId, seasons.id))
     .where(eq(badges.playerId, playerId))
-    .orderBy(desc(seasons.startDate), desc(seasons.id), desc(badges.type), asc(badges.position));
+    .orderBy(desc(seasons.startDate), desc(seasons.id));
+  // A ordem das temporadas vem do banco; dentro de cada uma, a das Insígnias.
+  const seasonRank = new Map<number, number>();
+  for (const row of rows) if (!seasonRank.has(row.seasonId)) seasonRank.set(row.seasonId, seasonRank.size);
+  return rows.toSorted((a, b) => seasonRank.get(a.seasonId)! - seasonRank.get(b.seasonId)! || compareBadges(a, b));
 }
 
 // Um ícone da tabela do ranking: as Insígnias de mesmo tipo (e, no Pódio, mesma
@@ -28,10 +32,6 @@ export interface RankingBadgeGroup {
   count: number;
   seasons: { seasonId: number; seasonName: string }[];
 }
-
-// Pódio (1º, 2º, 3º) antes do Campeão da etapa final.
-const groupOrder = (group: { type: BadgeType; position: number | null }) =>
-  group.type === "season_podium" ? (group.position ?? 0) : Number.MAX_SAFE_INTEGER;
 
 // Insígnias de um conjunto de Jogadores (tabela do ranking), por playerId.
 // Quem não tem Insígnia fica fora do resultado.
@@ -63,7 +63,7 @@ export async function getRankingBadges(playerIds: number[]): Promise<Record<numb
     group.seasons.push({ seasonId: row.seasonId, seasonName: row.seasonName });
   }
   for (const groups of Object.values(result)) {
-    groups.sort((a, b) => groupOrder(a) - groupOrder(b));
+    groups.sort(compareBadges);
   }
   return result;
 }

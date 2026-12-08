@@ -1,10 +1,12 @@
+import type { badges } from "@/db/schema";
+
 // Insígnias gravadas ao Encerrar temporada (CONTEXT.md, ADR 0006). Função pura:
 // recebe o ranking final e as etapas Encerradas da temporada e devolve as
 // Insígnias a gravar.
 
 export const PODIUM_POSITIONS = 3;
 
-export type BadgeType = "season_podium" | "final_stage_champion";
+export type BadgeType = (typeof badges.$inferSelect)["type"];
 
 // Uma linha do ranking final, com a mesma agregação do ranking da temporada.
 // Pontos já somados (com o Multiplicador e o bônus de Knockout).
@@ -94,13 +96,30 @@ export function seasonBadges({ ranking, stages }: SeasonBadgesInput): SeasonBadg
 
 const PODIUM_ICONS = ["🥇", "🥈", "🥉"];
 
-// Ícone e rótulo de uma Insígnia nas telas (perfil e ranking).
-export function badgeIcon(badge: { type: BadgeType; position: number | null }) {
-  if (badge.type === "final_stage_champion") return "🏆";
-  return PODIUM_ICONS[(badge.position ?? 1) - 1] ?? "🏅";
-}
+type BadgeDisplayKey = { type: BadgeType; position: number | null };
 
-export function badgeLabel(badge: { type: BadgeType; position: number | null }) {
-  if (badge.type === "final_stage_champion") return "Campeão da etapa final";
-  return `${badge.position}º lugar na temporada`;
-}
+// Como cada tipo de Insígnia aparece nas telas (perfil e ranking): ícone,
+// rótulo e ordem (o Pódio, por posição, antes do Campeão da etapa final).
+const BADGE_DISPLAY: Record<BadgeType, {
+  icon: (position: number | null) => string;
+  label: (position: number | null) => string;
+  order: (position: number | null) => number;
+}> = {
+  season_podium: {
+    icon: (position) => PODIUM_ICONS[(position ?? 1) - 1] ?? "🏅",
+    label: (position) => `${position}º lugar na temporada`,
+    order: (position) => position ?? 0,
+  },
+  final_stage_champion: {
+    icon: () => "🏆",
+    label: () => "Campeao da etapa final",
+    order: () => PODIUM_POSITIONS + 1,
+  },
+};
+
+export const badgeIcon = (badge: BadgeDisplayKey) => BADGE_DISPLAY[badge.type].icon(badge.position);
+
+export const badgeLabel = (badge: BadgeDisplayKey) => BADGE_DISPLAY[badge.type].label(badge.position);
+
+export const compareBadges = (a: BadgeDisplayKey, b: BadgeDisplayKey) =>
+  BADGE_DISPLAY[a.type].order(a.position) - BADGE_DISPLAY[b.type].order(b.position);

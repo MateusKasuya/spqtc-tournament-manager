@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { seasonBadges, type FinishedStage, type SeasonRankingRow } from "@/lib/season-badges";
+import { badgeIcon, badgeLabel, compareBadges, seasonBadges, type FinishedStage, type SeasonRankingRow } from "@/lib/season-badges";
 
 // Insígnias de Pódio da temporada (CONTEXT.md, ADR 0006): 1º, 2º e 3º do ranking
 // final. Empate em pontos, vitórias e melhor posição divide a posição e a
@@ -170,6 +170,22 @@ describe("seasonBadges: Campeão da etapa final", () => {
   it("vem junto com o Podio, depois dele", () => {
     const badges = seasonBadges({ ranking: [row(1, 40)], stages: [stage(1, "2026-12-01T20:00:00-03:00", 1)] });
     expect(badges.map((b) => b.type)).toEqual(["season_podium", "final_stage_champion"]);
+  });
+});
+
+describe("Insignia nas telas", () => {
+  const champion = { type: "final_stage_champion" as const, position: null };
+  const podium = (position: number) => ({ type: "season_podium" as const, position });
+
+  it("rotulo e icone de cada tipo, sem acento no rotulo", () => {
+    expect([badgeIcon(podium(1)), badgeLabel(podium(1))]).toEqual(["🥇", "1º lugar na temporada"]);
+    expect([badgeIcon(podium(3)), badgeLabel(podium(3))]).toEqual(["🥉", "3º lugar na temporada"]);
+    expect([badgeIcon(champion), badgeLabel(champion)]).toEqual(["🏆", "Campeao da etapa final"]);
+  });
+
+  it("ordena o Podio por posicao antes do Campeao da etapa final", () => {
+    const sorted = [champion, podium(3), podium(1), podium(2)].toSorted(compareBadges);
+    expect(sorted).toEqual([podium(1), podium(2), podium(3), champion]);
   });
 });
 

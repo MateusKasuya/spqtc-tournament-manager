@@ -8,7 +8,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { seasonChampions, seasonRankingRows } from "@/db/queries/ranking";
 import { seasonBadges } from "@/lib/season-badges";
 import { SEASON_OPEN_TOURNAMENT_ERROR } from "@/lib/season-status";
-import type { LedgerExecutor } from "@/db/ledger/knockout-ledger";
+import { lockAndReadSeason } from "@/db/ledger/season-lock";
 import { z } from "zod";
 
 const seasonSchema = z.object({
@@ -73,7 +73,7 @@ export async function toggleSeasonActive(id: number) {
   if ("error" in auth) return auth;
 
   const result = await db.transaction(async (tx) => {
-    const season = await lockAndReadSeason(tx, id);
+    const season = await lockAndReadSeason(tx, id, "update");
     if (!season) return { error: SEASON_NOT_FOUND };
     if (season.closedAt) {
       return { error: "Temporada encerrada nao pode ser ativada; reabra a temporada antes" };
@@ -102,21 +102,12 @@ function revalidateSeasonClosing() {
 
 const SEASON_NOT_FOUND = "Temporada nao encontrada";
 
-async function lockAndReadSeason(tx: LedgerExecutor, id: number) {
-  const [season] = await tx
-    .select({ closedAt: seasons.closedAt })
-    .from(seasons)
-    .where(eq(seasons.id, id))
-    .for("update");
-  return season ?? null;
-}
-
 export async function closeSeason(id: number) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth;
 
   const result = await db.transaction(async (tx) => {
-    const season = await lockAndReadSeason(tx, id);
+    const season = await lockAndReadSeason(tx, id, "update");
     if (!season) return { error: SEASON_NOT_FOUND };
     if (season.closedAt) return { error: "Temporada ja esta encerrada" };
     // Trava os torneios da temporada e relê o Status: um torneio não pode ser
@@ -165,7 +156,7 @@ export async function reopenSeason(id: number) {
   if ("error" in auth) return auth;
 
   const result = await db.transaction(async (tx) => {
-    const season = await lockAndReadSeason(tx, id);
+    const season = await lockAndReadSeason(tx, id, "update");
     if (!season) return { error: SEASON_NOT_FOUND };
     if (!season.closedAt) return { error: "Temporada nao esta encerrada" };
     await tx.delete(badges).where(eq(badges.seasonId, id));

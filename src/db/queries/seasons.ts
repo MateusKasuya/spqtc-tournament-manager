@@ -25,16 +25,13 @@ export async function getSeasonById(id: number) {
 }
 
 // Trava da temporada encerrada (CONTEXT.md, "Encerrar temporada"): torneio sem
-// temporada nunca é travado. Dentro da transação, `lock: "share"` segura a linha
-// da temporada até o fim, para quem põe um torneio numa temporada em que ele
-// ainda não está: Encerrar temporada só trava os torneios que já estão nela.
-export async function isSeasonClosed(
-  executor: LedgerExecutor,
-  seasonId: number | null,
-  { lock }: { lock?: "share" } = {}
-): Promise<boolean> {
+// temporada nunca é travado. A leitura com lock, dentro da transação, mora em
+// `src/db/ledger/season-lock.ts`.
+export async function isSeasonClosed(executor: LedgerExecutor, seasonId: number | null): Promise<boolean> {
   if (seasonId === null) return false;
-  const query = executor.select({ closedAt: seasons.closedAt }).from(seasons).where(eq(seasons.id, seasonId));
-  const [season] = lock ? await query.for(lock) : await query;
+  const [season] = await executor
+    .select({ closedAt: seasons.closedAt })
+    .from(seasons)
+    .where(eq(seasons.id, seasonId));
   return Boolean(season?.closedAt);
 }

@@ -1,7 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { testDb } from "@/test/db";
-import { seedPlayer, seedSeason, seedTournament } from "@/test/setup";
-import { badges } from "@/db/schema";
+import { seedBadge, seedPlayer, seedSeason, seedTournament } from "@/test/setup";
 import { getRankingBadges } from "@/db/queries/badges";
 
 // Insígnias no ranking (#186): por Jogador, agrupadas por ícone (tipo e posição
@@ -14,13 +12,11 @@ describe("getRankingBadges", () => {
     const final = await seedTournament({ seasonId: s2026, status: "finished" });
     const ana = await seedPlayer("Ana");
     const bia = await seedPlayer("Bia");
-    await testDb.insert(badges).values([
-      { playerId: ana, seasonId: s2026, type: "season_podium", position: 1 },
-      { playerId: ana, seasonId: s2025, type: "season_podium", position: 1 },
-      { playerId: ana, seasonId: s2026, type: "final_stage_champion", position: null, tournamentId: final },
-      { playerId: bia, seasonId: s2025, type: "season_podium", position: 3 },
-      { playerId: bia, seasonId: s2026, type: "season_podium", position: 2 },
-    ]);
+    await seedBadge({ playerId: ana, seasonId: s2026, type: "season_podium", position: 1 });
+    await seedBadge({ playerId: ana, seasonId: s2025, type: "season_podium", position: 1 });
+    await seedBadge({ playerId: ana, seasonId: s2026, type: "final_stage_champion", position: null, tournamentId: final });
+    await seedBadge({ playerId: bia, seasonId: s2025, type: "season_podium", position: 3 });
+    await seedBadge({ playerId: bia, seasonId: s2026, type: "season_podium", position: 2 });
 
     const result = await getRankingBadges([ana, bia]);
 
@@ -45,7 +41,7 @@ describe("getRankingBadges", () => {
     const ana = await seedPlayer("Ana");
     const bia = await seedPlayer("Bia");
     const caio = await seedPlayer("Caio");
-    await testDb.insert(badges).values({ playerId: caio, seasonId: season, type: "season_podium", position: 1 });
+    await seedBadge({ playerId: caio, seasonId: season, type: "season_podium", position: 1 });
 
     const result = await getRankingBadges([ana, bia]);
 

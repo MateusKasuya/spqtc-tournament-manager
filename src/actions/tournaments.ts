@@ -18,6 +18,7 @@ import { z } from "zod";
 import { clockStateColumns, getTournamentRequiringStatus } from "@/db/queries/tournaments";
 import { hasAddon, hasConfirmedBuyIn } from "@/db/queries/participants";
 import { isSeasonClosed } from "@/db/queries/seasons";
+import { lockTargetSeasonIsClosed } from "@/db/ledger/season-lock";
 import { SEASON_CLOSED_ERROR } from "@/lib/season-status";
 import { alwaysChanges, applyClockTransition } from "@/db/ledger/tournament-clock";
 import { buyInBelowRankingFeeError, lockedFieldError } from "@/lib/tournament-edit";
@@ -133,8 +134,8 @@ export async function createTournament(formData: FormData) {
   if (belowFee) return { error: belowFee };
   if (await isSeasonClosed(db, parsed.data.seasonId)) return { error: SEASON_CLOSED_ERROR };
 
-  const tournament = await db.transaction(async (tx) => {
-    if (await isSeasonClosed(tx, parsed.data.seasonId, { lock: "share" })) return null;
+  const result = await db.transaction(async (tx) => {
+    if (await lockTargetSeasonIsClosed(tx, parsed.data.seasonId)) return { error: SEASON_CLOSED_ERROR };
     const [created] = await tx
       .insert(tournaments)
       .values({
@@ -159,12 +160,12 @@ export async function createTournament(formData: FormData) {
       }))
     );
 
-    return created;
+    return { tournamentId: created.id };
   });
-  if (!tournament) return { error: SEASON_CLOSED_ERROR };
+  if ("error" in result) return result;
 
   revalidatePath("/torneios");
-  redirect(`/torneios/${tournament.id}`);
+  redirect(`/torneios/${result.tournamentId}`);
 }
 
 export async function updateTournament(id: number, formData: FormData) {
@@ -210,7 +211,7 @@ export async function updateTournament(id: number, formData: FormData) {
     // trava os torneios que já estão nela.
     if (
       parsed.data.seasonId !== current.seasonId &&
-      (await isSeasonClosed(tx, parsed.data.seasonId, { lock: "share" }))
+      (await lockTargetSeasonIsClosed(tx, parsed.data.seasonId))
     ) {
       return SEASON_CLOSED_ERROR;
     }

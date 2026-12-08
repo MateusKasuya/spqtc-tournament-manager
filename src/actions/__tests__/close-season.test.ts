@@ -65,6 +65,35 @@ describe("closeSeason", () => {
     }
   );
 
+  it("com um torneio Pendente e outro Rodando na mesma temporada e recusado e nao grava nada", async () => {
+    const season = await seedSeason();
+    const ana = await seedPlayer("Ana");
+    await finishedStage(season, [[ana, 1, 12]]);
+    await seedTournament({ seasonId: season, status: "pending" });
+    await seedTournament({ seasonId: season, status: "running" });
+
+    const res = await closeSeason(season);
+
+    expect(res).toEqual({ error: SEASON_OPEN_TOURNAMENT_ERROR });
+    expect(await podium(ana)).toEqual([]);
+    expect((await getSeasonById(season))?.closedAt).toBeNull();
+  });
+
+  it("empate total no 2o: os dois ficam com o 2o, o seguinte e 4o e ninguem leva o 3o", async () => {
+    const season = await seedSeason();
+    const [ana, bia, caio, duda] = [await seedPlayer("Ana"), await seedPlayer("Bia"), await seedPlayer("Caio"), await seedPlayer("Duda")];
+    // Bia e Caio: mesmos pontos, vitórias e melhor posição.
+    await finishedStage(season, [[ana, 1, 12], [bia, 2, 10], [caio, 3, 8], [duda, 4, 6]]);
+    await finishedStage(season, [[ana, 1, 12], [caio, 2, 10], [bia, 3, 8], [duda, 4, 6]]);
+
+    expect(await closeSeason(season)).not.toHaveProperty("error");
+
+    expect(await podium(ana)).toEqual([{ seasonId: season, type: "season_podium", position: 1 }]);
+    expect(await podium(bia)).toEqual([{ seasonId: season, type: "season_podium", position: 2 }]);
+    expect(await podium(caio)).toEqual([{ seasonId: season, type: "season_podium", position: 2 }]);
+    expect(await podium(duda)).toEqual([]);
+  });
+
   it("torneio Cancelado nao impede", async () => {
     const season = await seedSeason();
     const ana = await seedPlayer("Ana");

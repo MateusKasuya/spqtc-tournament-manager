@@ -102,13 +102,13 @@ async function editForm(t: number, changes: Record<string, string | number | nul
 function closeRightAfterFirstCheck(season: number) {
   const original = seasonQueries.isSeasonClosed;
   let checked = false;
-  vi.spyOn(seasonQueries, "isSeasonClosed").mockImplementation(async (executor, seasonId, options) => {
+  vi.spyOn(seasonQueries, "isSeasonClosed").mockImplementation(async (executor, seasonId) => {
     if (seasonId === season && !checked) {
       checked = true;
       await closeDirectly(season);
       return false;
     }
-    return original(executor, seasonId, options);
+    return original(executor, seasonId);
   });
 }
 

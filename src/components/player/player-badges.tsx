@@ -22,7 +22,7 @@ export function PlayerBadges({ badges }: { badges: PlayerBadge[] }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Insígnias</CardTitle>
+        <CardTitle className="text-base">Insignias</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {[...bySeason.entries()].map(([seasonId, group]) => (
