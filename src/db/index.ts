@@ -10,7 +10,7 @@ const globalForDb = globalThis as unknown as {
 };
 
 const client =
-  globalForDb.client ?? postgres(connectionString, { prepare: false, max: 1 });
+  globalForDb.client ?? postgres(connectionString, { prepare: false, max: 5 });
 
 if (process.env.NODE_ENV !== "production") {
   globalForDb.client = client;
