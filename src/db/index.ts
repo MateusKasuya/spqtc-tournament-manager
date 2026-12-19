@@ -22,7 +22,8 @@ type Sql = ReturnType<typeof postgres>;
 const drizzleTypes = { parsers: {}, serializers: {} } as Pick<Sql["options"], "parsers" | "serializers">;
 
 function createSql(): Sql {
-  const sql = postgres(connectionString, {
+  // Variavel a parte: `max_pipeline` existe no postgres.js mas nao esta nos tipos dele.
+  const options = {
     prepare: false,
     // O pooler do Supabase em modo transacao (porta 6543) devolve a conexao do
     // banco ao pool na primeira resposta: se o postgres.js enfileira outra query
@@ -33,7 +34,8 @@ function createSql(): Sql {
     idle_timeout: 10,
     max_lifetime: 60 * 5,
     connect_timeout: 8,
-  });
+  };
+  const sql = postgres(connectionString, options);
   Object.assign(sql.options.parsers, drizzleTypes.parsers);
   Object.assign(sql.options.serializers, drizzleTypes.serializers);
   return sql;
