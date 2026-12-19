@@ -24,6 +24,11 @@ const drizzleTypes = { parsers: {}, serializers: {} } as Pick<Sql["options"], "p
 function createSql(): Sql {
   const sql = postgres(connectionString, {
     prepare: false,
+    // O pooler do Supabase em modo transacao (porta 6543) devolve a conexao do
+    // banco ao pool na primeira resposta: se o postgres.js enfileira outra query
+    // no mesmo socket (pipelining, o padrao para query sem parametro), a resposta
+    // dela se perde e a query fica presa para sempre. Uma query por vez por socket.
+    max_pipeline: 0,
     max: 5,
     idle_timeout: 10,
     max_lifetime: 60 * 5,
