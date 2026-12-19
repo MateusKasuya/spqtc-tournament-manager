@@ -14,6 +14,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Nenhum request legitimo passa disso; sem o limite, um request preso segura a
+// instancia da Vercel por 300 s e os seguintes caem nela.
+export const maxDuration = 30;
+
 export const metadata: Metadata = {
   title: "Só Puxa Quem Tem Coragem",
   description: "Gerenciador de torneios de poker",

@@ -58,6 +58,12 @@ export function useMesaSnapshot(initial: MesaSnapshot) {
           const data = await getMesaLiveData(tournamentId);
           if (!cancelledRef.current) setLive(data);
         } catch (e) {
+          // Página carregada antes de um deploy: as actions dela não existem mais no
+          // servidor e nada volta a funcionar sem recarregar.
+          if (/was not found on the server|failed-to-find-server-action/i.test(String((e as Error)?.message))) {
+            window.location.reload();
+            return;
+          }
           // Falha de busca não deve congelar a UI; realtime/visibilitychange retentam.
           console.error("useMesaSnapshot refetch falhou", e);
           break;

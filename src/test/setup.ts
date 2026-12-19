@@ -12,8 +12,8 @@ vi.mock("@/lib/require-admin", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: {
-      getUser: vi.fn(async () => ({
-        data: { user: { id: "00000000-0000-0000-0000-000000000001" } },
+      getClaims: vi.fn(async () => ({
+        data: { claims: { sub: "00000000-0000-0000-0000-000000000001" } },
       })),
     },
     from: vi.fn(() => ({
