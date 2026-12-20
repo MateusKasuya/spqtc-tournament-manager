@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { badges, seasons, tournaments } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { seasonChampions, seasonRankingRows } from "@/db/queries/ranking";
+import { seasonRankingRows } from "@/db/queries/ranking";
 import { seasonBadges } from "@/lib/season-badges";
 import { SEASON_OPEN_TOURNAMENT_ERROR } from "@/lib/season-status";
 import { lockAndReadSeason } from "@/db/ledger/season-lock";
@@ -113,7 +113,7 @@ export async function closeSeason(id: number) {
     // Trava os torneios da temporada e relê o Status: um torneio não pode ser
     // Encerrado ou redistribuído no meio do congelamento do ranking.
     const stages = await tx
-      .select({ id: tournaments.id, status: tournaments.status, date: tournaments.date, finishedAt: tournaments.finishedAt })
+      .select({ id: tournaments.id, status: tournaments.status })
       .from(tournaments)
       .where(eq(tournaments.seasonId, id))
       .for("update");
@@ -122,7 +122,6 @@ export async function closeSeason(id: number) {
     }
 
     const ranking = await seasonRankingRows(tx, id);
-    const champions = await seasonChampions(tx, id);
     const toGrant = seasonBadges({
       ranking: ranking.map((row) => ({
         playerId: row.playerId,
@@ -130,14 +129,6 @@ export async function closeSeason(id: number) {
         wins: Number(row.wins),
         bestPosition: Number(row.bestPosition),
       })),
-      stages: stages
-        .filter((t) => t.status === "finished")
-        .map((t) => ({
-          tournamentId: t.id,
-          date: t.date,
-          finishedAt: t.finishedAt,
-          championPlayerId: champions.get(t.id) ?? null,
-        })),
     });
     if (toGrant.length > 0) {
       await tx.insert(badges).values(toGrant.map((badge) => ({ ...badge, seasonId: id })));

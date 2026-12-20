@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (Campeão da etapa final e Etapa final substituídos pelo ADR 0007)
 date: 2026-12-04
 ---
 

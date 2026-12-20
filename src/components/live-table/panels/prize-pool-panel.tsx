@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { formatCurrency } from "@/lib/format";
 import { MoneyLineSummary } from "./money-line-summary";
 import type {
@@ -125,7 +126,12 @@ function PaidPrizesTable({ entries }: { entries: PaidPrizeEntry[] }) {
             <th scope="row" className="py-2 pr-3 text-left font-medium">
               {e.finishPosition === null ? "—" : `${e.finishPosition}º`}
             </th>
-            <td className="py-2 pr-3">{e.name}</td>
+            <td className="py-2 pr-3">
+              <span className="inline-flex items-center gap-1.5">
+                {e.name}
+                <PlayerBadges playerId={e.playerId} />
+              </span>
+            </td>
             <td className="py-2 text-right whitespace-nowrap">{formatCurrency(e.amount)}</td>
           </tr>
         ))}

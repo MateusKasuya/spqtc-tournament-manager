@@ -26,11 +26,6 @@ const podium = async (playerId: number) =>
     .filter((b) => b.type === "season_podium")
     .map((b) => ({ seasonId: b.seasonId, type: b.type, position: b.position }));
 
-const finalStageChampion = async (playerId: number) =>
-  (await getPlayerBadges(playerId))
-    .filter((b) => b.type === "final_stage_champion")
-    .map((b) => ({ seasonId: b.seasonId, tournamentId: b.tournamentId }));
-
 describe("closeSeason", () => {
   it("grava o Pódio da temporada do ranking final e marca a temporada encerrada", async () => {
     const season = await seedSeason();
@@ -155,96 +150,17 @@ describe("closeSeason", () => {
   });
 });
 
-describe("closeSeason: Campeão da etapa final", () => {
-  it("grava a Insignia para o Campeao da ultima etapa por data, com o torneio de origem", async () => {
+describe("closeSeason: só o Pódio (ADR 0007)", () => {
+  it("o Campeão da última etapa fora do top 3 não ganha Insígnia", async () => {
     const season = await seedSeason();
-    const [ana, bia] = [await seedPlayer("Ana"), await seedPlayer("Bia")];
-    const last = await finishedStage(season, [[bia, 1, 12], [ana, 2, 10]], { date: new Date("2026-12-01T20:00:00-03:00") });
-    await finishedStage(season, [[ana, 1, 12], [bia, 2, 10]], { date: new Date("2026-11-01T20:00:00-03:00") });
+    const [ana, bia, caio, duda] = [await seedPlayer("Ana"), await seedPlayer("Bia"), await seedPlayer("Caio"), await seedPlayer("Duda")];
+    await finishedStage(season, [[ana, 1, 50], [bia, 2, 40], [caio, 3, 30]], { date: new Date("2026-11-01T20:00:00-03:00") });
+    await finishedStage(season, [[duda, 1, 12]], { date: new Date("2026-12-01T20:00:00-03:00") });
 
     expect(await closeSeason(season)).not.toHaveProperty("error");
 
-    expect(await finalStageChampion(bia)).toEqual([{ seasonId: season, tournamentId: last }]);
-    expect(await finalStageChampion(ana)).toEqual([]);
-  });
-
-  it("acordo que deu o 1o a outro que nao o Coroado da a Insignia a quem recebeu o 1o", async () => {
-    const season = await seedSeason();
-    const [ana, bia] = [await seedPlayer("Ana"), await seedPlayer("Bia")];
-    const t = await seedTournament({ seasonId: season, status: "finished" });
-    // Ana é a Coroada; o acordo deu o 1º a Bia, que já tinha caído.
-    await seedParticipant(t, ana, { buyInPaid: true, status: "finished", finishPosition: 2, dealPosition: 2, pointsEarned: "10" });
-    await seedParticipant(t, bia, { buyInPaid: true, status: "eliminated", finishPosition: 1, dealPosition: 1, pointsEarned: "12" });
-
-    expect(await closeSeason(season)).not.toHaveProperty("error");
-
-    expect(await finalStageChampion(bia)).toEqual([{ seasonId: season, tournamentId: t }]);
-    expect(await finalStageChampion(ana)).toEqual([]);
-  });
-
-  it("no mesmo dia vale a Encerrada por ultimo", async () => {
-    const season = await seedSeason();
-    const [ana, bia] = [await seedPlayer("Ana"), await seedPlayer("Bia")];
-    const late = await finishedStage(season, [[ana, 1, 12]], {
-      date: new Date("2026-12-01T14:00:00-03:00"),
-      finishedAt: new Date("2026-12-02T01:00:00-03:00"),
-    });
-    await finishedStage(season, [[bia, 1, 12]], {
-      date: new Date("2026-12-01T20:00:00-03:00"),
-      finishedAt: new Date("2026-12-01T23:00:00-03:00"),
-    });
-
-    expect(await closeSeason(season)).not.toHaveProperty("error");
-
-    expect(await finalStageChampion(ana)).toEqual([{ seasonId: season, tournamentId: late }]);
-    expect(await finalStageChampion(bia)).toEqual([]);
-  });
-
-  it("torneio Cancelado depois da ultima Encerrada nao conta como Etapa final", async () => {
-    const season = await seedSeason();
-    const ana = await seedPlayer("Ana");
-    const t = await finishedStage(season, [[ana, 1, 12]], { date: new Date("2026-11-01T20:00:00-03:00") });
-    await seedTournament({ seasonId: season, status: "cancelled", date: new Date("2026-12-01T20:00:00-03:00") });
-
-    expect(await closeSeason(season)).not.toHaveProperty("error");
-
-    expect(await finalStageChampion(ana)).toEqual([{ seasonId: season, tournamentId: t }]);
-  });
-
-  it("Etapa final sem Campeao nao grava essa Insignia", async () => {
-    const season = await seedSeason();
-    const [ana, bia] = [await seedPlayer("Ana"), await seedPlayer("Bia")];
-    await finishedStage(season, [[ana, 1, 12]], { date: new Date("2026-11-01T20:00:00-03:00") });
-    await finishedStage(season, [[bia, 2, 10]], { date: new Date("2026-12-01T20:00:00-03:00") });
-
-    expect(await closeSeason(season)).not.toHaveProperty("error");
-
-    expect(await finalStageChampion(ana)).toEqual([]);
-    expect(await finalStageChampion(bia)).toEqual([]);
-  });
-
-  it("no perfil aparece ao lado do Podio, depois dele, com a temporada", async () => {
-    const season = await seedSeason("Temporada 2026");
-    const ana = await seedPlayer("Ana");
-    await finishedStage(season, [[ana, 1, 12]]);
-    expect(await closeSeason(season)).not.toHaveProperty("error");
-
-    expect((await getPlayerBadges(ana)).map((b) => [b.seasonName, b.type])).toEqual([
-      ["Temporada 2026", "season_podium"],
-      ["Temporada 2026", "final_stage_champion"],
-    ]);
-  });
-
-  it("Reabrir temporada apaga essa Insignia", async () => {
-    const season = await seedSeason();
-    const ana = await seedPlayer("Ana");
-    await finishedStage(season, [[ana, 1, 12]]);
-    expect(await closeSeason(season)).not.toHaveProperty("error");
-    expect(await finalStageChampion(ana)).toHaveLength(1);
-
-    expect(await reopenSeason(season)).not.toHaveProperty("error");
-
-    expect(await finalStageChampion(ana)).toEqual([]);
+    expect(await getPlayerBadges(duda)).toEqual([]);
+    expect((await getPlayerBadges(ana)).map((b) => b.type)).toEqual(["season_podium"]);
   });
 });
 

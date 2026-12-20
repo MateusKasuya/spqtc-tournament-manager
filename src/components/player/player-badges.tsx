@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { badgeIcon, badgeLabel, type BadgeType } from "@/lib/season-badges";
+import { badgeLabel, type BadgeType } from "@/lib/season-badges";
+import { PodiumMedal, ProMedal } from "@/components/badges/player-badges";
 
 export interface PlayerBadge {
   seasonId: number;
@@ -30,8 +31,9 @@ export function PlayerBadges({ badges }: { badges: PlayerBadge[] }) {
             <span className="text-muted-foreground">{group.seasonName}</span>
             <span className="flex flex-wrap justify-end gap-3">
               {group.badges.map((badge) => (
-                <span key={`${badge.type}-${badge.position}`} className="flex items-center gap-1">
-                  <span aria-hidden>{badgeIcon(badge)}</span>
+                <span key={`${badge.type}-${badge.position}`} className="flex items-center gap-1.5">
+                  {badge.position === 1 && <ProMedal size="md" />}
+                  <PodiumMedal position={badge.position ?? 3} size="md" />
                   <span>{badgeLabel(badge)}</span>
                 </span>
               ))}

@@ -3,6 +3,8 @@ import { getProfile } from "@/lib/get-profile";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { MobileHeader } from "@/components/layout/mobile-header";
+import { BadgesProvider } from "@/components/badges/player-badges";
+import { getCachedBadgeGroups } from "@/db/queries/badges";
 
 export default async function DashboardLayout({
   children,
@@ -11,8 +13,11 @@ export default async function DashboardLayout({
 }) {
   const profile = await getProfile();
   if (!profile) redirect("/login");
+  // Insígnias de todos os Jogadores: os selos ao lado de cada nome, em qualquer tela.
+  const badges = await getCachedBadgeGroups();
 
   return (
+    <BadgesProvider badges={badges}>
     <div className="flex min-h-screen">
       <Sidebar user={profile} />
 
@@ -24,5 +29,6 @@ export default async function DashboardLayout({
 
       <BottomNav user={profile} />
     </div>
+    </BadgesProvider>
   );
 }

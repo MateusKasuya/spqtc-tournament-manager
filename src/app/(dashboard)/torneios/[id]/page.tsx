@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { getProfile } from "@/lib/get-profile";
 import { getTournamentById, getBlindStructure, getPrizeStructure } from "@/db/queries/tournaments";
 import { getBlindTemplates } from "@/db/queries/blind-templates";
@@ -347,7 +348,12 @@ export default async function TorneioPage({ params }: PageProps) {
                       .map((p) => (
                         <TableRow key={p.id}>
                           <TableCell className="font-medium">{p.finishPosition}º lugar</TableCell>
-                          <TableCell>{p.nickname ?? p.name}</TableCell>
+                          <TableCell>
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              {p.nickname ?? p.name}
+                              <PlayerBadges playerId={p.playerId} />
+                            </span>
+                          </TableCell>
                           <TableCell>{formatCurrency(p.prizeAmount)}</TableCell>
                         </TableRow>
                       ))}
@@ -373,7 +379,12 @@ export default async function TorneioPage({ params }: PageProps) {
                   .map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.finishPosition}º lugar</TableCell>
-                      <TableCell>{p.nickname ?? p.name}</TableCell>
+                      <TableCell>
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              {p.nickname ?? p.name}
+                              <PlayerBadges playerId={p.playerId} />
+                            </span>
+                          </TableCell>
                       <TableCell>{formatCurrency(p.prizeAmount)}</TableCell>
                     </TableRow>
                   ))}

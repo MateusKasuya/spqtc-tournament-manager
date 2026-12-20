@@ -1,54 +1,44 @@
 import { describe, it, expect } from "vitest";
-import { seedBadge, seedPlayer, seedSeason, seedTournament } from "@/test/setup";
-import { getRankingBadges } from "@/db/queries/badges";
+import { seedBadge, seedPlayer, seedSeason } from "@/test/setup";
+import { getBadgeGroups } from "@/db/queries/badges";
 
-// Insígnias no ranking (#186): por Jogador, agrupadas por ícone (tipo e posição
-// do Pódio), com contagem e as temporadas para o tooltip.
+// Selos de Insígnia ao lado do nome (#186): por Jogador, agrupados pela posição
+// do Pódio, com contagem e as temporadas para o tooltip.
 
-describe("getRankingBadges", () => {
-  it("agrupa as Insígnias de cada Jogador por tipo e posição, com as temporadas", async () => {
+describe("getBadgeGroups", () => {
+  it("agrupa as Insígnias de cada Jogador por posição, com as temporadas", async () => {
     const s2025 = await seedSeason("Temporada 2025");
     const s2026 = await seedSeason("Temporada 2026");
-    const final = await seedTournament({ seasonId: s2026, status: "finished" });
     const ana = await seedPlayer("Ana");
     const bia = await seedPlayer("Bia");
     await seedBadge({ playerId: ana, seasonId: s2026, type: "season_podium", position: 1 });
     await seedBadge({ playerId: ana, seasonId: s2025, type: "season_podium", position: 1 });
-    await seedBadge({ playerId: ana, seasonId: s2026, type: "final_stage_champion", position: null, tournamentId: final });
     await seedBadge({ playerId: bia, seasonId: s2025, type: "season_podium", position: 3 });
     await seedBadge({ playerId: bia, seasonId: s2026, type: "season_podium", position: 2 });
 
-    const result = await getRankingBadges([ana, bia]);
+    const result = await getBadgeGroups();
 
     expect(result[ana]).toEqual([
       {
-        type: "season_podium", position: 1, count: 2,
+        position: 1, count: 2,
         seasons: [{ seasonId: s2025, seasonName: "Temporada 2025" }, { seasonId: s2026, seasonName: "Temporada 2026" }],
-      },
-      {
-        type: "final_stage_champion", position: null, count: 1,
-        seasons: [{ seasonId: s2026, seasonName: "Temporada 2026" }],
       },
     ]);
     expect(result[bia]).toEqual([
-      { type: "season_podium", position: 2, count: 1, seasons: [{ seasonId: s2026, seasonName: "Temporada 2026" }] },
-      { type: "season_podium", position: 3, count: 1, seasons: [{ seasonId: s2025, seasonName: "Temporada 2025" }] },
+      { position: 2, count: 1, seasons: [{ seasonId: s2026, seasonName: "Temporada 2026" }] },
+      { position: 3, count: 1, seasons: [{ seasonId: s2025, seasonName: "Temporada 2025" }] },
     ]);
   });
 
-  it("Jogador sem Insígnia, ou fora do conjunto pedido, não aparece", async () => {
+  it("Jogador sem Insígnia não aparece", async () => {
     const season = await seedSeason();
     const ana = await seedPlayer("Ana");
-    const bia = await seedPlayer("Bia");
     const caio = await seedPlayer("Caio");
     await seedBadge({ playerId: caio, seasonId: season, type: "season_podium", position: 1 });
 
-    const result = await getRankingBadges([ana, bia]);
+    const result = await getBadgeGroups();
 
-    expect(result).toEqual({});
-  });
-
-  it("conjunto vazio devolve vazio", async () => {
-    expect(await getRankingBadges([])).toEqual({});
+    expect(Object.keys(result).map(Number)).toEqual([caio]);
+    expect(result[ana]).toBeUndefined();
   });
 });

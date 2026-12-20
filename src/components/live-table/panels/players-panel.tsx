@@ -1,4 +1,5 @@
 import { ChevronRight, Trophy } from "lucide-react";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
@@ -29,6 +30,7 @@ export function PlayersPanel({ panel, onOpenPrizePool }: { panel: PlayersPanelMo
         <p className="flex items-center gap-2 rounded-md bg-amber-500 px-3 py-2 text-sm font-semibold text-amber-950">
           <Trophy className="h-4 w-4" aria-hidden />
           Campeao: {panel.champion.name}
+          <PlayerBadges playerId={panel.champion.playerId} />
         </p>
       )}
       <Section title="Em jogo" empty="Ninguem em jogo">
@@ -44,6 +46,7 @@ export function PlayersPanel({ panel, onOpenPrizePool }: { panel: PlayersPanelMo
                 {p.finishPosition !== null && `${p.finishPosition}º`}
               </span>
               <span className="truncate">{p.name}</span>
+              <PlayerBadges playerId={p.playerId} />
             </li>
           ))}
         </Section>
@@ -52,7 +55,10 @@ export function PlayersPanel({ panel, onOpenPrizePool }: { panel: PlayersPanelMo
         <Section title="Aguardando buy-in">
           {panel.awaitingBuyIn.map((p) => (
             <li key={p.id} className="py-2 text-sm text-muted-foreground">
-              {p.name}
+              <span className="inline-flex items-center gap-1.5">
+                {p.name}
+                <PlayerBadges playerId={p.playerId} />
+              </span>
             </li>
           ))}
         </Section>
@@ -92,6 +98,7 @@ function PlayingRow({ entry }: { entry: PlayersPlayingEntry }) {
   return (
     <li className="flex items-center gap-2 py-2 text-sm">
       <span className="truncate font-medium">{entry.name}</span>
+      <PlayerBadges playerId={entry.playerId} />
       {marks.map((mark) => (
         <Badge key={mark} variant="secondary">
           {mark}

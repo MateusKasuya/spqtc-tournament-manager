@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { getProfile } from "@/lib/get-profile";
 import { getTournaments } from "@/db/queries/tournaments";
 import { getCurrentSeason } from "@/db/queries/seasons";
@@ -150,6 +151,7 @@ export default async function DashboardPage() {
                   <span className="text-sm font-medium">
                     {entry.playerNickname ?? entry.playerName}
                   </span>
+                  <PlayerBadges playerId={entry.playerId} interactive={false} />
                 </div>
                 <span className="text-sm font-semibold">{formatPoints(entry.totalPoints)} pts</span>
               </Link>

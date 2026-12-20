@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
 import type { BountyPanel as BountyPanelModel } from "@/lib/mesa-panels";
@@ -20,7 +21,10 @@ export function BountyPanel({ panel }: { panel: BountyPanelModel }) {
             {panel.inPlay.map((e) => (
               <li key={e.participantId} className="flex flex-col gap-0.5 border-b py-2">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-medium">{e.name}</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    {e.name}
+                    <PlayerBadges playerId={e.playerId} />
+                  </span>
                   <span className="font-semibold tabular-nums whitespace-nowrap">{formatCurrency(e.bounty)}</span>
                 </div>
                 <p className="text-xs text-muted-foreground tabular-nums">
@@ -42,7 +46,10 @@ export function BountyPanel({ panel }: { panel: BountyPanelModel }) {
             {panel.collected.map((e) => (
               <li key={e.participantId} className="flex flex-col gap-0.5 border-b py-2">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-medium">{e.name}</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    {e.name}
+                    <PlayerBadges playerId={e.playerId} />
+                  </span>
                   <span className="tabular-nums whitespace-nowrap">{formatCurrency(e.bountyCollected)}</span>
                 </div>
                 {e.crowned && (

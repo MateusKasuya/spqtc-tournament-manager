@@ -6,6 +6,7 @@ import type { CardFace, MesaPanelsInput } from "./types";
 
 export interface BountyInPlayEntry {
   participantId: number;
+  playerId: number;
   name: string;
   bounty: number;
   // Derrubar sozinho: a divisão do Knockout com um único Eliminador.
@@ -14,6 +15,7 @@ export interface BountyInPlayEntry {
 
 export interface BountyCollectedEntry {
   participantId: number;
+  playerId: number;
   name: string;
   bountyCollected: number;
   // O do Coroado inclui o próprio Bounty coletado na Coroação; depois de um
@@ -53,11 +55,11 @@ export function deriveBounty({ snapshot }: MesaPanelsInput): BountySlice | null 
 
   const inPlay: BountyInPlayEntry[] = participants
     .filter((p) => p.status === "playing")
-    .map((p) => ({ participantId: p.id, name: displayName(p), bounty: p.currentBounty, soloKnockout: soloKnockout(p.currentBounty) }))
+    .map((p) => ({ participantId: p.id, playerId: p.playerId, name: displayName(p), bounty: p.currentBounty, soloKnockout: soloKnockout(p.currentBounty) }))
     .sort((a, b) => b.bounty - a.bounty);
   const collected: BountyCollectedEntry[] = participants
     .filter((p) => p.bountiesCollected > 0)
-    .map((p) => ({ participantId: p.id, name: displayName(p), bountyCollected: p.bountiesCollected, crowned: isCrowned(p) }))
+    .map((p) => ({ participantId: p.id, playerId: p.playerId, name: displayName(p), bountyCollected: p.bountiesCollected, crowned: isCrowned(p) }))
     .sort((a, b) => b.bountyCollected - a.bountyCollected);
 
   const bountyInPlay = inPlay.reduce((sum, e) => sum + e.bounty, 0);
