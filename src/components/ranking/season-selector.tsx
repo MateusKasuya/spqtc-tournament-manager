@@ -29,7 +29,9 @@ export function SeasonSelector({ seasons, selectedSeasonId }: SeasonSelectorProp
       onValueChange={(value) => router.push(`/ranking?season=${value}`)}
     >
       <SelectTrigger className="w-[180px]">
-        <SelectValue placeholder="Selecionar temporada" />
+        <SelectValue placeholder="Selecionar temporada">
+          {seasons.find((s) => s.id === selectedSeasonId)?.name}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {seasons.map((season) => (
