@@ -2,7 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import { getProfile } from "@/lib/get-profile";
 import { getPlayerById } from "@/db/queries/players";
 import { getPlayerStats, getPlayerSeasonHistory } from "@/db/queries/ranking";
-import { getActiveSeason } from "@/db/queries/seasons";
+import { getCurrentSeason } from "@/db/queries/seasons";
 import { getPlayerBadges } from "@/db/queries/badges";
 import { PlayerProfile } from "@/components/player/player-profile";
 
@@ -20,7 +20,7 @@ export default async function PlayerProfilePage({
 
   const [player, activeSeason] = await Promise.all([
     getPlayerById(playerId).catch((err) => { console.error("getPlayerById error:", err); throw err; }),
-    getActiveSeason().catch((err) => { console.error("getActiveSeason error:", err); throw err; }),
+    getCurrentSeason().catch((err) => { console.error("getCurrentSeason error:", err); throw err; }),
   ]);
 
   if (!player) notFound();

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/get-profile";
 import { getTournaments } from "@/db/queries/tournaments";
-import { getActiveSeason } from "@/db/queries/seasons";
+import { getCurrentSeason } from "@/db/queries/seasons";
 import { getSeasonRanking } from "@/db/queries/ranking";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -16,7 +16,8 @@ export default async function DashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  const activeSeason = await getActiveSeason();
+  // A temporada em foco: a ativa ou, depois de Encerrar, a encerrada mais recente.
+  const activeSeason = await getCurrentSeason();
   const [allTournaments, topRanking] = await Promise.all([
     getTournaments(),
     activeSeason ? getSeasonRanking(activeSeason.id) : Promise.resolve([]),
@@ -59,7 +60,7 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Temporada atual
+              {activeSeason?.closedAt ? "Ultima temporada" : "Temporada atual"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -67,7 +68,9 @@ export default async function DashboardPage() {
               <>
                 <p className="font-semibold">{activeSeason.name}</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Desde {format(new Date(activeSeason.startDate), "d MMM yyyy", { locale: ptBR })}
+                  {activeSeason.closedAt
+                    ? `Encerrada em ${format(activeSeason.closedAt, "d MMM yyyy", { locale: ptBR })}`
+                    : `Desde ${format(new Date(activeSeason.startDate), "d MMM yyyy", { locale: ptBR })}`}
                 </p>
               </>
             ) : (
@@ -127,8 +130,8 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
-              <span>Ranking — {activeSeason?.name}</span>
-              <Link href="/ranking" className="text-xs text-primary hover:underline">
+              <span>{activeSeason?.closedAt ? "Ranking final" : "Ranking"} — {activeSeason?.name}</span>
+              <Link href={activeSeason ? `/ranking?season=${activeSeason.id}` : "/ranking"} className="text-xs text-primary hover:underline">
                 Ver completo
               </Link>
             </CardTitle>

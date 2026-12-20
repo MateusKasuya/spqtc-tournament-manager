@@ -12,6 +12,7 @@ import {
 interface Season {
   id: number;
   name: string;
+  closedAt: Date | null;
 }
 
 interface SeasonSelectorProps {
@@ -34,6 +35,7 @@ export function SeasonSelector({ seasons, selectedSeasonId }: SeasonSelectorProp
         {seasons.map((season) => (
           <SelectItem key={season.id} value={String(season.id)}>
             {season.name}
+            {season.closedAt && " (encerrada)"}
           </SelectItem>
         ))}
       </SelectContent>
