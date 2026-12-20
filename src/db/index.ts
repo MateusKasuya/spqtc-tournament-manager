@@ -34,6 +34,16 @@ function createSql(): Sql {
   return sql;
 }
 
+// O pooler do Supabase em modo transacao (porta 6543) devolve a conexao do banco
+// ao pool a cada resposta. Se o postgres.js manda outra query no mesmo socket antes
+// de a resposta chegar (pipelining, que ele faz sempre que ha uma query sem
+// parametro em andamento), a resposta dessa outra se perde e ela fica presa para
+// sempre. `onexecute` devolvendo false marca a conexao como ocupada ate a resposta:
+// uma query por vez por socket. E a opcao interna com que o proprio `sql.begin`
+// reserva a conexao da transacao. `max_pipeline: 0` tambem desliga o pipelining,
+// mas impede essa reserva e toda transacao falha com UNSAFE_TRANSACTION.
+const ONE_QUERY_PER_SOCKET = { prepare: false, onexecute: () => false };
+
 type PoolState = { sql: Sql; lastUsedAt: number; inFlight: number };
 
 class DbTimeoutError extends Error {
@@ -103,7 +113,7 @@ async function runQuery(query: string, params: unknown[], asValues: boolean, att
   const sql = acquire();
   const startedAt = Date.now();
   try {
-    const pending = sql.unsafe(query, params as never[]);
+    const pending = sql.unsafe(query, params as never[], ONE_QUERY_PER_SOCKET);
     return await withDeadline(asValues ? pending.values() : pending, QUERY_TIMEOUT_MS, sql, "query");
   } catch (error) {
     if (attempt === 0 && isReadOnly(query) && isConnectionFailure(error)) {
