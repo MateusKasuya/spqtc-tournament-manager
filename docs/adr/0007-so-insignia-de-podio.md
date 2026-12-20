@@ -13,6 +13,6 @@ As Insígnias aparecem como troféus nas cores de medalha (ouro, prata e bronze)
 
 ## Consequences
 
-- Encerrar temporada não grava mais o Campeão da etapa final. A migration 0013 apaga os já gravados e remove a coluna `badges.tournament_id`.
+- Encerrar temporada não grava mais o Campeão da etapa final. A migration 0013 apaga os já gravados. A coluna `badges.tournament_id`, que fica sem uso, sai num deploy seguinte (expand/contract, ADR 0004).
 - A Etapa final deixa de ser um termo do domínio. `tournaments.finished_at` continua gravado: diz quando o torneio foi Encerrado.
 - O PRO é derivado do Pódio de 1º na leitura. Reabrir e Encerrar de novo o recalculam junto com o Pódio.

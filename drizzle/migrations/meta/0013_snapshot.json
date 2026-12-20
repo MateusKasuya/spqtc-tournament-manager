@@ -1,5 +1,5 @@
 {
-  "id": "62ed3d87-cc3f-4114-97da-aaf72e1522d3",
+  "id": "b8e680d2-58b9-41ba-9c37-269060fdd349",
   "prevId": "3301b9a2-b462-4f62-a7c8-c38e41104e31",
   "version": "7",
   "dialect": "postgresql",
@@ -38,6 +38,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "tournament_id": {
+          "name": "tournament_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -65,49 +71,62 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "badges_player_id_players_id_fk": {
           "name": "badges_player_id_players_id_fk",
           "tableFrom": "badges",
-          "tableTo": "players",
           "columnsFrom": [
             "player_id"
           ],
+          "tableTo": "players",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "badges_season_id_seasons_id_fk": {
           "name": "badges_season_id_seasons_id_fk",
           "tableFrom": "badges",
-          "tableTo": "seasons",
           "columnsFrom": [
             "season_id"
           ],
+          "tableTo": "seasons",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "badges_tournament_id_tournaments_id_fk": {
+          "name": "badges_tournament_id_tournaments_id_fk",
+          "tableFrom": "badges",
+          "columnsFrom": [
+            "tournament_id"
+          ],
+          "tableTo": "tournaments",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "badges_season_id_player_id_type_unique": {
           "name": "badges_season_id_player_id_type_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "season_id",
             "player_id",
             "type"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -188,26 +207,26 @@
         "blind_structures_tournament_id_tournaments_id_fk": {
           "name": "blind_structures_tournament_id_tournaments_id_fk",
           "tableFrom": "blind_structures",
-          "tableTo": "tournaments",
           "columnsFrom": [
             "tournament_id"
           ],
+          "tableTo": "tournaments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "blind_structures_tournament_id_level_unique": {
           "name": "blind_structures_tournament_id_level_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "tournament_id",
             "level"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -255,15 +274,15 @@
         "blind_templates_created_by_users_id_fk": {
           "name": "blind_templates_created_by_users_id_fk",
           "tableFrom": "blind_templates",
-          "tableTo": "users",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -395,39 +414,39 @@
         "participants_tournament_id_tournaments_id_fk": {
           "name": "participants_tournament_id_tournaments_id_fk",
           "tableFrom": "participants",
-          "tableTo": "tournaments",
           "columnsFrom": [
             "tournament_id"
           ],
+          "tableTo": "tournaments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "participants_player_id_players_id_fk": {
           "name": "participants_player_id_players_id_fk",
           "tableFrom": "participants",
-          "tableTo": "players",
           "columnsFrom": [
             "player_id"
           ],
+          "tableTo": "players",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "participants_tournament_id_player_id_unique": {
           "name": "participants_tournament_id_player_id_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "tournament_id",
             "player_id"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -475,25 +494,25 @@
         "players_user_id_users_id_fk": {
           "name": "players_user_id_users_id_fk",
           "tableFrom": "players",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "players_nickname_unique": {
           "name": "players_nickname_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "nickname"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -534,26 +553,26 @@
         "prize_structures_tournament_id_tournaments_id_fk": {
           "name": "prize_structures_tournament_id_tournaments_id_fk",
           "tableFrom": "prize_structures",
-          "tableTo": "tournaments",
           "columnsFrom": [
             "tournament_id"
           ],
+          "tableTo": "tournaments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "prize_structures_tournament_id_position_unique": {
           "name": "prize_structures_tournament_id_position_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "tournament_id",
             "position"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -601,15 +620,15 @@
         "prize_templates_created_by_users_id_fk": {
           "name": "prize_templates_created_by_users_id_fk",
           "tableFrom": "prize_templates",
-          "tableTo": "users",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -889,37 +908,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "tournaments_season_id_seasons_id_fk": {
           "name": "tournaments_season_id_seasons_id_fk",
           "tableFrom": "tournaments",
-          "tableTo": "seasons",
           "columnsFrom": [
             "season_id"
           ],
+          "tableTo": "seasons",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "tournaments_created_by_users_id_fk": {
           "name": "tournaments_created_by_users_id_fk",
           "tableFrom": "tournaments",
-          "tableTo": "users",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -995,50 +1014,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transactions_tournament_id_tournaments_id_fk": {
           "name": "transactions_tournament_id_tournaments_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "tournaments",
           "columnsFrom": [
             "tournament_id"
           ],
+          "tableTo": "tournaments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transactions_player_id_players_id_fk": {
           "name": "transactions_player_id_players_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "players",
           "columnsFrom": [
             "player_id"
           ],
+          "tableTo": "players",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transactions_related_participant_id_participants_id_fk": {
           "name": "transactions_related_participant_id_participants_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "participants",
           "columnsFrom": [
             "related_participant_id"
           ],
+          "tableTo": "participants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -1102,17 +1121,17 @@
       "uniqueConstraints": {
         "users_email_unique": {
           "name": "users_email_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "email"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "users_nickname_unique": {
           "name": "users_nickname_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "nickname"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1122,10 +1141,10 @@
   },
   "enums": {},
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
