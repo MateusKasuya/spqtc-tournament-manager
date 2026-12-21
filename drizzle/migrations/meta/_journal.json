@@ -99,6 +99,13 @@
       "when": 1797773664700,
       "tag": "0013_remove_final_stage_champion",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797880521553,
+      "tag": "0014_drop_badges_tournament_id",
+      "breakpoints": true
     }
   ]
 }
