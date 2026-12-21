@@ -76,9 +76,9 @@ describe("painel Bounty em jogo", () => {
     const { panel } = bountyOf([vice, crowned, terceiro, semKnockout]);
 
     expect(panel.collected).toEqual([
-      { participantId: crowned.id, name: "Coroado", bountyCollected: 9000, crowned: true },
-      { participantId: terceiro.id, name: "Terceiro", bountyCollected: 5000, crowned: false },
-      { participantId: vice.id, name: "Vice", bountyCollected: 3000, crowned: false },
+      { participantId: crowned.id, playerId: crowned.playerId, name: "Coroado", bountyCollected: 9000, crowned: true },
+      { participantId: terceiro.id, playerId: terceiro.playerId, name: "Terceiro", bountyCollected: 5000, crowned: false },
+      { participantId: vice.id, playerId: vice.playerId, name: "Vice", bountyCollected: 3000, crowned: false },
     ]);
     expect(panel.collectedTotal).toBe(17000);
     // Depois da Coroação não há Bounty em jogo.

@@ -13,6 +13,7 @@ import { compareFinishPosition } from "./finish-position";
 
 export interface PaidPrizeEntry {
   participantId: number;
+  playerId: number;
   name: string;
   // Como está gravada (Distribuir prêmios grava junto com o Prêmio); `null` depois
   // de um Desfazer que a zerou.
@@ -36,7 +37,7 @@ export function derivePrizesPaid({ participants, paidPrizesByParticipant }: Priz
     .flatMap((p) => {
       const amount = amountByParticipant.get(p.id);
       if (amount === undefined || amount <= 0) return [];
-      return [{ participantId: p.id, name: displayName(p), finishPosition: p.finishPosition, amount }];
+      return [{ participantId: p.id, playerId: p.playerId, name: displayName(p), finishPosition: p.finishPosition, amount }];
     })
     .sort(compareFinishPosition);
   if (byPosition.length === 0) return null;

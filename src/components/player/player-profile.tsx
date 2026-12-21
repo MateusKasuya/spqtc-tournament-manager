@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PlayerBadges as NameBadges } from "@/components/badges/player-badges";
 import {
   Table,
   TableBody,
@@ -81,8 +82,9 @@ export function PlayerProfile({ player, stats, seasonHistory, seasonName, badges
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">
             {player.nickname ?? player.name}
+            <NameBadges playerId={player.id} />
           </h1>
           {player.nickname && (
             <p className="text-sm text-muted-foreground">{player.name}</p>

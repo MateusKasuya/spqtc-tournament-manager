@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { getProfile } from "@/lib/get-profile";
 import { getAllPlayers } from "@/db/queries/players";
 import { CreatePlayerDialog } from "@/components/player/create-player-dialog";
@@ -41,7 +42,10 @@ export default async function JogadoresPage() {
                 href={`/jogadores/${player.id}`}
                 className="flex-1 min-w-0 hover:opacity-70 transition-opacity"
               >
-                <p className="text-sm font-medium">{player.name}</p>
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                  {player.name}
+                  <PlayerBadges playerId={player.id} interactive={false} />
+                </p>
                 {player.nickname && (
                   <p className="text-xs text-muted-foreground">{player.nickname}</p>
                 )}

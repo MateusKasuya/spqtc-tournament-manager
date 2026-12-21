@@ -23,7 +23,7 @@ const CONFIRMATION = {
   close: {
     title: "Encerrar temporada",
     description:
-      "Tem certeza? O ranking final sera congelado e as Insignias gravadas: o Podio da temporada e o Campeao da etapa final. Os torneios da temporada ficam travados ate ela ser reaberta.",
+      "Tem certeza? O ranking final sera congelado e as Insignias do Podio da temporada (1o, 2o e 3o) gravadas. Os torneios da temporada ficam travados ate ela ser reaberta.",
     confirm: "Sim, encerrar",
     pending: "Encerrando...",
   },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { eliminatePlayer, addRebuy, addDoubleRebuy, addAddon, undoElimination, undoRebuy, undoAddon, undoBuyIn, confirmBuyIn, addBonusChip, undoBonusChip } from "@/actions/participants";
 import { useQuickActionRunner } from "@/hooks/use-quick-action-runner";
 import { Skull, RefreshCw, Plus, RotateCcw, CheckCircle, Zap, ChevronRight } from "lucide-react";
@@ -98,6 +99,7 @@ function EliminatorDialog({
                   className="h-4 w-4 accent-primary"
                 />
                 <span className="text-sm font-medium">{displayName(p)}</span>
+                <PlayerBadges playerId={p.playerId} interactive={false} />
                 {p.currentBounty > 0 && (
                   <span className="ml-auto text-xs text-muted-foreground">
                     Bounty: {formatCurrency(p.currentBounty)}
@@ -268,7 +270,10 @@ function ParticipantMobileCard({
       >
         <div className="min-w-[5rem] shrink-0">{statusBadge}</div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{displayName(participant)}</p>
+          <p className="flex items-center gap-1.5 text-sm font-medium">
+            <span className="truncate">{displayName(participant)}</span>
+            <PlayerBadges playerId={participant.playerId} interactive={false} />
+          </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{summary}</p>
         </div>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
@@ -278,7 +283,10 @@ function ParticipantMobileCard({
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between gap-3">
-              <span className="truncate">{displayName(participant)}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate">{displayName(participant)}</span>
+                <PlayerBadges playerId={participant.playerId} />
+              </span>
               <span className="shrink-0">{statusBadge}</span>
             </DialogTitle>
           </DialogHeader>
@@ -481,7 +489,10 @@ function ParticipantRowFiltered({
         </td>
 
         <td className="py-2.5 pr-3 text-base font-medium max-w-[160px]">
-          <span className="truncate block">{displayName(participant)}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="truncate">{displayName(participant)}</span>
+            <PlayerBadges playerId={participant.playerId} />
+          </span>
         </td>
 
         {isBounty && (

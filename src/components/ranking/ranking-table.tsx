@@ -10,8 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Medal, Award } from "lucide-react";
 import Link from "next/link";
 import { formatPoints, formatPointsMultiplier } from "@/lib/format";
-import type { RankingBadgeGroup } from "@/db/queries/badges";
-import { RankingBadges } from "./ranking-badges";
+import { PlayerBadges } from "@/components/badges/player-badges";
 
 interface RankingEntry {
   playerId: number;
@@ -42,7 +41,6 @@ interface RankingTableProps {
   pointsByTournament: TournamentPoint[];
   seasonTournaments: SeasonTournament[];
   // Insígnias de todas as temporadas, por playerId.
-  badgesByPlayer: Record<number, RankingBadgeGroup[]>;
 }
 
 function PositionIcon({ position }: { position: number }) {
@@ -52,7 +50,7 @@ function PositionIcon({ position }: { position: number }) {
   return <span className="text-muted-foreground text-sm font-mono">{position}°</span>;
 }
 
-export function RankingTable({ ranking, pointsByTournament, seasonTournaments, badgesByPlayer }: RankingTableProps) {
+export function RankingTable({ ranking, pointsByTournament, seasonTournaments }: RankingTableProps) {
   if (ranking.length === 0) {
     return (
       <Card>
@@ -104,8 +102,8 @@ export function RankingTable({ ranking, pointsByTournament, seasonTournaments, b
                     <TableCell className="pl-4">
                       <PositionIcon position={index + 1} />
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
+                    <TableCell className="pr-6">
+                      <div className="flex items-center gap-2 whitespace-nowrap">
                         <Link
                           href={`/jogadores/${entry.playerId}`}
                           className="hover:underline"
@@ -119,7 +117,7 @@ export function RankingTable({ ranking, pointsByTournament, seasonTournaments, b
                             </span>
                           )}
                         </Link>
-                        <RankingBadges groups={badgesByPlayer[entry.playerId]} />
+                        <PlayerBadges playerId={entry.playerId} />
                       </div>
                     </TableCell>
                     <TableCell className="text-center font-bold">

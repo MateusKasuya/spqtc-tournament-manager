@@ -112,8 +112,9 @@ test("admin elimina ate a Coroacao, distribui os premios, encerra e confere o Ra
 
   await test.step("o Ranking da temporada mostra os pontos do torneio", async () => {
     await page.goto("/ranking");
-    // A temporada recém-criada é a ativa, que o Ranking abre por padrão.
-    await expect(page.getByText(seasonName, { exact: true })).toBeVisible();
+    // A temporada recém-criada é a ativa, que o Ranking abre por padrão. O nome
+    // aparece no subtítulo e no seletor de temporada: confere no seletor.
+    await expect(page.getByRole("combobox")).toContainText(seasonName);
     const rows = page.getByRole("row");
     for (const { name, position, points } of results) {
       // Linha 0 é o cabeçalho. Colunas: #, Jogador, Pts e os pontos do torneio;

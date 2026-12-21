@@ -431,9 +431,9 @@ describe("painel Prize pool: Prêmios pagos", () => {
     );
 
     expect(panel.paidPrizesByPosition).toEqual([
-      { participantId: bigode.id, name: "Bigode", finishPosition: 1, amount: 16000 },
-      { participantId: ana.id, name: "Ana Souza", finishPosition: 2, amount: 9000 },
-      { participantId: caio.id, name: "Caio", finishPosition: 3, amount: 6000 },
+      { participantId: bigode.id, playerId: bigode.playerId, name: "Bigode", finishPosition: 1, amount: 16000 },
+      { participantId: ana.id, playerId: ana.playerId, name: "Ana Souza", finishPosition: 2, amount: 9000 },
+      { participantId: caio.id, playerId: caio.playerId, name: "Caio", finishPosition: 3, amount: 6000 },
     ]);
   });
 
@@ -508,7 +508,7 @@ describe("painel Prize pool: Prêmios pagos", () => {
     const { panel, card } = prizePool(payPrizes(snapshot, [[champion, 31000]]));
 
     expect(panel.paidPrizesByPosition).toEqual([
-      { participantId: champion.id, name: "Campeao", finishPosition: 1, amount: 31000 },
+      { participantId: champion.id, playerId: champion.playerId, name: "Campeao", finishPosition: 1, amount: 31000 },
     ]);
     expect(panel.prizesPaid).toEqual({ total: 31000, balance: 0 });
     expect(card.supportLines).toEqual([`1º ${formatCurrency(31000)}`]);

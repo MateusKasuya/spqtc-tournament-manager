@@ -402,7 +402,7 @@ describe("updateTournamentStatus: transicoes do Status do torneio", () => {
     expect(await updateTournamentStatus(999999, "finished")).toEqual({ error: "Torneio nao encontrado" });
   });
 
-  // "Encerrado em" desempata a Etapa final do mesmo dia (#184).
+  // "Encerrado em": quando o torneio foi Encerrado (#184).
   async function finishedAtOf(t: number) {
     const [row] = await testDb.select({ finishedAt: tournaments.finishedAt }).from(tournaments).where(eq(tournaments.id, t));
     return row.finishedAt;

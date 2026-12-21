@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { PlayerBadges } from "@/components/badges/player-badges";
 import { Badge } from "@/components/ui/badge";
 import {
   confirmBuyIn,
@@ -288,7 +289,10 @@ export function ParticipantList({
                 <span className="w-5 shrink-0" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{displayName}</p>
+                <p className="flex items-center gap-1.5 text-sm font-medium">
+                  <span className="truncate">{displayName}</span>
+                  <PlayerBadges playerId={p.playerId} />
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {paid > 0 ? formatCurrency(paid) : "Nao pago"}
                   {p.rebuyCount > 0 && ` · ${p.rebuyCount}R`}

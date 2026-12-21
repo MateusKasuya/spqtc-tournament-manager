@@ -20,6 +20,8 @@ export interface PlayersCounts {
 
 export interface PlayersNamedEntry {
   id: number;
+  // Para os selos de Insígnia ao lado do nome.
+  playerId: number;
   name: string;
 }
 
@@ -62,7 +64,7 @@ function byDisplayName(a: { name: string }, b: { name: string }): number {
 }
 
 function toNamedEntry(p: MesaParticipant): PlayersNamedEntry {
-  return { id: p.id, name: displayName(p) };
+  return { id: p.id, playerId: p.playerId, name: displayName(p) };
 }
 
 // Na face só os estados antes do dinheiro; No dinheiro ela não diz nada disso.

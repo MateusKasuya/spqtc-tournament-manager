@@ -9,11 +9,12 @@ export const badges = pgTable("badges", {
   id: serial("id").primaryKey(),
   playerId: integer("player_id").references(() => players.id).notNull(),
   seasonId: integer("season_id").references(() => seasons.id).notNull(),
-  // Sem `.default()`: nenhum tipo é o natural; quem grava sempre diz qual.
-  type: text("type", { enum: ["season_podium", "final_stage_champion"] }).notNull(),
-  // 1 a 3 no Pódio da temporada; nula no Campeão da etapa final.
+  // Só o Pódio da temporada; o Campeão da etapa final foi removido (ADR 0007).
+  type: text("type", { enum: ["season_podium"] }).notNull(),
+  // 1 a 3.
   position: integer("position"),
-  // A Etapa final, no Campeão da etapa final; nula no Pódio.
+  // Sem uso desde o ADR 0007 (era a Etapa final do Campeão da etapa final).
+  // Sai num deploy seguinte, por expand/contract (ADR 0004).
   tournamentId: integer("tournament_id").references(() => tournaments.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

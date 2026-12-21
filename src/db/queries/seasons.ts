@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { seasons } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { pickCurrentSeason } from "@/lib/season-status";
 import type { LedgerExecutor } from "@/db/ledger/knockout-ledger";
 
 export async function getSeasons() {
@@ -14,6 +15,11 @@ export async function getActiveSeason() {
     .where(eq(seasons.isActive, true))
     .limit(1);
   return season ?? null;
+}
+
+// Temporada em foco nas telas (ver pickCurrentSeason).
+export async function getCurrentSeason() {
+  return pickCurrentSeason(await getSeasons());
 }
 
 export async function getSeasonById(id: number) {
