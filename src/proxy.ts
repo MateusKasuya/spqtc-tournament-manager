@@ -4,19 +4,15 @@ import { refreshSession } from "@/lib/auth/proxy";
 const publicRoutes = ["/login", "/cadastro"];
 
 export async function proxy(request: NextRequest) {
-  const { response, signedIn } = await refreshSession(request);
-
   const { pathname } = request.nextUrl;
 
-  if (
-    publicRoutes.some(
-      (route) => pathname === route || pathname.startsWith(`${route}/`)
-    )
-  ) {
-    return response;
+  if (publicRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+    return NextResponse.next();
   }
 
-  if (!signedIn) {
+  const { response, signedIn } = await refreshSession(request);
+
+  if (signedIn === false) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     const redirectResponse = NextResponse.redirect(url);

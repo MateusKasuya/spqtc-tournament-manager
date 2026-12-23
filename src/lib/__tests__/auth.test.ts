@@ -24,6 +24,7 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+const { auth } = await import("@/lib/auth/better-auth");
 const { getAccount, requireLogin, requireAdmin, signIn, signUp, signOut } = await import(
   "@/lib/auth"
 );
@@ -183,5 +184,13 @@ describe("barreira de rotas (refreshSession)", () => {
     for (const name of jar.keys()) if (name.includes("session_data")) jar.delete(name);
 
     expect((await refreshSession(requestWithJar())).signedIn).toBe(false);
+  });
+
+  it("banco que nao responde a tempo: a sessao fica sem conferir, sem travar a rota", async () => {
+    vi.spyOn(auth.api, "getSession").mockReturnValueOnce(new Promise(() => {}) as never);
+
+    const { signedIn } = await refreshSession(requestWithJar(), { timeoutMs: 10 });
+
+    expect(signedIn).toBeNull();
   });
 });
