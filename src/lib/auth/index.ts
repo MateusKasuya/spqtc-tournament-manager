@@ -31,13 +31,15 @@ export const getAccount = cache(() => readAccount(false));
 // do papel Admin barram mutações na hora.
 const getFreshAccount = cache(() => readAccount(true));
 
-export async function requireLogin() {
+type Gate = { error: string } | { user: { id: string } };
+
+export async function requireLogin(): Promise<Gate> {
   const account = await getFreshAccount();
   if (!account) return { error: "Nao autenticado" };
   return { user: { id: account.id } };
 }
 
-export async function requireAdmin() {
+export async function requireAdmin(): Promise<Gate> {
   const account = await getFreshAccount();
   if (!account) return { error: "Nao autenticado" };
   if (account.role !== "admin") return { error: "Apenas admins podem fazer isso" };

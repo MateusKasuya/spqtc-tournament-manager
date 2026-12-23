@@ -7,8 +7,10 @@ type Snap = { version: number; label: string };
 function fakeServer(initialVersion = 1) {
   const server = {
     version: initialVersion,
-    readVersion: vi.fn(async () => server.version),
-    fetchSnapshot: vi.fn(async (): Promise<Snap | null> => ({ version: server.version, label: `v${server.version}` })),
+    readVersion: vi.fn(async (): Promise<number | null | { error: string }> => server.version),
+    fetchSnapshot: vi.fn(
+      async (): Promise<Snap | null | { error: string }> => ({ version: server.version, label: `v${server.version}` })
+    ),
   };
   return server;
 }
@@ -102,6 +104,36 @@ describe("sincronização da Mesa ao vivo por versão", () => {
     await vi.advanceTimersByTimeAsync(0);
     server.version = 2;
     server.fetchSnapshot.mockRejectedValueOnce(new Error("timeout"));
+
+    await vi.advanceTimersByTimeAsync(MESA_POLL_INTERVAL_MS);
+    expect(onError).toHaveBeenCalled();
+    expect(onSnapshot).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(MESA_POLL_INTERVAL_MS);
+    expect(onSnapshot).toHaveBeenCalledWith({ version: 2, label: "v2" });
+    sync.stop();
+  });
+
+  it("consulta da versão recusada pelo servidor ({ error }) não congela: a seguinte tenta de novo", async () => {
+    const { sync, server, onSnapshot, onError } = setup();
+    server.readVersion.mockResolvedValueOnce({ error: "Nao autenticado" });
+    sync.setVisible(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onError).toHaveBeenCalled();
+
+    server.version = 2;
+    await vi.advanceTimersByTimeAsync(MESA_POLL_INTERVAL_MS);
+
+    expect(onSnapshot).toHaveBeenCalledWith({ version: 2, label: "v2" });
+    sync.stop();
+  });
+
+  it("busca do snapshot recusada pelo servidor ({ error }) é refeita na consulta seguinte", async () => {
+    const { sync, server, onSnapshot, onError } = setup();
+    sync.setVisible(true);
+    await vi.advanceTimersByTimeAsync(0);
+    server.version = 2;
+    server.fetchSnapshot.mockResolvedValueOnce({ error: "Nao autenticado" });
 
     await vi.advanceTimersByTimeAsync(MESA_POLL_INTERVAL_MS);
     expect(onError).toHaveBeenCalled();

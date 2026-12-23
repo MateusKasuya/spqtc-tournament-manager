@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getMesaSnapshot, getMesaVersion } from "@/actions/mesa";
+import { fetchMesaSnapshot, fetchMesaVersion } from "@/actions/mesa";
 import { createMesaSync } from "@/lib/mesa-sync";
 import type { MesaSnapshot } from "@/db/queries/mesa";
 
@@ -33,8 +33,8 @@ export function useMesaSnapshot(initial: MesaSnapshot) {
   useEffect(() => {
     const sync = createMesaSync<MesaSnapshot>({
       version: initialVersionRef.current,
-      readVersion: () => getMesaVersion(tournamentId),
-      fetchSnapshot: () => getMesaSnapshot(tournamentId),
+      readVersion: () => fetchMesaVersion(tournamentId),
+      fetchSnapshot: () => fetchMesaSnapshot(tournamentId),
       versionOf: (s) => s.tournament.mesaVersion,
       onSnapshot: setSnapshot,
       onStale: () => window.location.reload(),

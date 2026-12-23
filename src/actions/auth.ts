@@ -71,7 +71,7 @@ export async function changeOwnPassword(
   formData: FormData
 ): Promise<{ error: string } | { success: string }> {
   const auth = await requireLogin();
-  if (auth.error) return { error: auth.error };
+  if ("error" in auth) return auth;
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),

@@ -1,21 +1,22 @@
-// Sincronização da Mesa ao vivo por versão (ADR 0008), sem React nem DOM: o hook
-// useMesaSnapshot liga às actions e à visibilidade da aba.
-// - Com a aba visível, pergunta a versão a cada 3 s; só busca o snapshot quando ela
-//   passa da última conhecida. Em segundo plano, não consulta nada; ao voltar,
-//   pergunta na hora.
-// - Busca coalescida: no máximo uma em voo; pedidos durante o voo viram uma única
-//   busca a mais ao final. Nenhuma falha congela: a consulta seguinte tenta de novo.
-// - Action desconhecida (página carregada antes de um deploy): nada volta a
-//   funcionar sem recarregar, então pede a recarga e para.
+// Sincronização da Mesa ao vivo por versão (ADR 0008), sem React nem DOM. Nenhuma
+// falha congela: a consulta seguinte tenta de novo. Action desconhecida (página de
+// antes de um deploy) nunca volta a funcionar, então pede a recarga e para.
 
 export const MESA_POLL_INTERVAL_MS = 3000;
 
 const STALE_ACTION = /was not found on the server|failed-to-find-server-action/i;
 
+// Recusa da action (ex.: sessão encerrada): uma falha como outra qualquer.
+export type MesaRefusal = { error: string };
+
+function isRefusal(value: unknown): value is MesaRefusal {
+  return typeof value === "object" && value !== null && "error" in value;
+}
+
 export type MesaSyncOptions<S> = {
   version: number;
-  readVersion: () => Promise<number | null>;
-  fetchSnapshot: () => Promise<S | null>;
+  readVersion: () => Promise<number | null | MesaRefusal>;
+  fetchSnapshot: () => Promise<S | null | MesaRefusal>;
   versionOf: (snapshot: S) => number;
   onSnapshot: (snapshot: S) => void;
   onStale: () => void;
@@ -54,6 +55,10 @@ export function createMesaSync<S>(options: MesaSyncOptions<S>) {
         try {
           const snapshot = await fetchSnapshot();
           if (stopped) return;
+          if (isRefusal(snapshot)) {
+            onError(snapshot);
+            return;
+          }
           // Mais velho que o já conhecido (ex.: chegou depois de um snapshot do
           // servidor mais novo): descartado, para não voltar o Relógio.
           if (snapshot && versionOf(snapshot) >= known) {
@@ -84,7 +89,8 @@ export function createMesaSync<S>(options: MesaSyncOptions<S>) {
     try {
       const version = await readVersion();
       if (stopped) return;
-      if (version !== null && version > known) await refetch();
+      if (isRefusal(version)) onError(version);
+      else if (version !== null && version > known) await refetch();
     } catch (e) {
       if (handleError(e)) return;
     }

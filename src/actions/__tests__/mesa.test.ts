@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { requireLogin } from "@/lib/auth";
 import { confirmBuyIn, eliminatePlayer, addRebuy, distributePayouts } from "@/actions/participants";
 import { updateBlindStructure, updatePrizeStructure } from "@/actions/tournaments";
-import { getMesaSnapshot, getMesaVersion } from "@/actions/mesa";
+import { fetchMesaSnapshot, fetchMesaVersion } from "@/actions/mesa";
 import { seedTournament, seedPlayer, seedParticipant, makeLevels } from "@/test/setup";
 
 const BOUNTY_CONFIG = {
@@ -26,34 +27,48 @@ async function setupPlaying(t: number, n: number) {
 }
 
 async function getMesaLiveData(tournamentId: number) {
-  const snapshot = await getMesaSnapshot(tournamentId);
-  if (!snapshot) throw new Error("torneio sem snapshot");
+  const snapshot = await fetchMesaSnapshot(tournamentId);
+  if (!snapshot || "error" in snapshot) throw new Error("torneio sem snapshot");
   return snapshot;
 }
 
-describe("getMesaVersion", () => {
+describe("fetchMesaVersion", () => {
   it("devolve a versao da mesa gravada no torneio", async () => {
     const t = await seedTournament({ mesaVersion: 7 });
 
-    expect(await getMesaVersion(t)).toBe(7);
+    expect(await fetchMesaVersion(t)).toBe(7);
   });
 
   it("torneio inexistente devolve null", async () => {
-    expect(await getMesaVersion(999)).toBeNull();
+    expect(await fetchMesaVersion(999)).toBeNull();
+  });
+
+  it("sem sessao retorna erro, sem lancar", async () => {
+    const t = await seedTournament();
+    vi.mocked(requireLogin).mockResolvedValueOnce({ error: "Nao autenticado" });
+
+    expect(await fetchMesaVersion(t)).toEqual({ error: "Nao autenticado" });
   });
 });
 
-describe("getMesaSnapshot", () => {
+describe("fetchMesaSnapshot", () => {
   it("traz o torneio com a versao da mesa e o Relogio", async () => {
     const t = await seedTournament({ mesaVersion: 3, currentBlindLevel: 2, timerRunning: true });
 
-    const snapshot = await getMesaSnapshot(t);
+    const snapshot = await fetchMesaSnapshot(t);
 
-    expect(snapshot?.tournament).toMatchObject({ id: t, mesaVersion: 3, currentBlindLevel: 2, timerRunning: true });
+    expect(snapshot).toMatchObject({ tournament: { id: t, mesaVersion: 3, currentBlindLevel: 2, timerRunning: true } });
   });
 
   it("torneio inexistente devolve null", async () => {
-    expect(await getMesaSnapshot(999)).toBeNull();
+    expect(await fetchMesaSnapshot(999)).toBeNull();
+  });
+
+  it("sem sessao retorna erro, sem lancar", async () => {
+    const t = await seedTournament();
+    vi.mocked(requireLogin).mockResolvedValueOnce({ error: "Nao autenticado" });
+
+    expect(await fetchMesaSnapshot(t)).toEqual({ error: "Nao autenticado" });
   });
 });
 
