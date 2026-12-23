@@ -89,8 +89,8 @@ export async function signOut() {
   await attempt(async () => auth.api.signOut({ headers: await headers(), returnHeaders: true }));
 }
 
-// Troca a senha da Conta da sessão atual, conferindo a senha atual. Senha atual
-// errada (ou sem sessão) vira { ok: false } e nada muda.
+// Senha atual errada (ou sem sessão) vira { ok: false } e nada muda. As outras
+// sessões da Conta são encerradas; a atual segue com o cookie novo.
 export async function changePassword({
   currentPassword,
   newPassword,
@@ -100,7 +100,7 @@ export async function changePassword({
 }) {
   return attempt(async () =>
     auth.api.changePassword({
-      body: { currentPassword, newPassword },
+      body: { currentPassword, newPassword, revokeOtherSessions: true },
       headers: await headers(),
       returnHeaders: true,
     })

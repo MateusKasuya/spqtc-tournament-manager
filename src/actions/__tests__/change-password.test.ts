@@ -20,7 +20,8 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-const { signIn, signOut, signUp } = await import("@/lib/auth");
+const { requireLogin, signIn, signOut, signUp } = await import("@/lib/auth");
+const { auth } = await import("@/lib/auth/better-auth");
 const { changeOwnPassword } = await import("@/actions/auth");
 
 const EMAIL = "conta@t.com";
@@ -50,6 +51,27 @@ describe("changeOwnPassword", () => {
     expect(res).toHaveProperty("success");
     expect(await canSignIn("senha-antiga")).toBe(false);
     expect(await canSignIn("senha-nova")).toBe(true);
+  });
+
+  it("encerra as outras sessoes da Conta e mantem a atual", async () => {
+    const { headers } = await auth.api.signInEmail({
+      body: { email: EMAIL, password: "senha-antiga" },
+      returnHeaders: true,
+    });
+    const otherToken = headers
+      .get("set-cookie")!
+      .split(/,(?=\s*[\w.-]+=)/)
+      .map((cookie) => cookie.trim().split(";")[0])
+      .find((cookie) => cookie.includes("session_token"))!;
+    const otherDevice = new Headers({ cookie: otherToken });
+    expect(await auth.api.getSession({ headers: otherDevice })).not.toBeNull();
+
+    await changeOwnPassword(form("senha-antiga", "senha-nova"));
+
+    expect(
+      await auth.api.getSession({ headers: otherDevice, query: { disableCookieCache: true } })
+    ).toBeNull();
+    expect(await requireLogin()).toHaveProperty("user");
   });
 
   it("senha atual errada e recusada e nada muda", async () => {
