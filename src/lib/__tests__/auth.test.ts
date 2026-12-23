@@ -138,6 +138,30 @@ describe("getAccount, requireLogin e requireAdmin", () => {
   });
 });
 
+describe("exigir login e Admin conferem a sessao no banco, apesar do cache de 5 min", () => {
+  it("quem perde o papel Admin e barrado na hora, mesmo com o cookie de cache", async () => {
+    await signUp({ email: "ex-admin@t.com", password: "segredo1" });
+    await signOut();
+    await testDb.update(users).set({ role: "admin" }).where(eq(users.email, "ex-admin@t.com"));
+    await signIn({ email: "ex-admin@t.com", password: "segredo1" });
+    expect([...jar.keys()].some((name) => name.includes("session_data"))).toBe(true);
+
+    await testDb.update(users).set({ role: "player" }).where(eq(users.email, "ex-admin@t.com"));
+
+    expect(await requireAdmin()).toEqual({ error: "Apenas admins podem fazer isso" });
+  });
+
+  it("sessao encerrada no banco (Senha temporaria) e barrada na hora, mesmo com o cookie de cache", async () => {
+    await signUp({ email: "encerrada@t.com", password: "segredo1" });
+    expect([...jar.keys()].some((name) => name.includes("session_data"))).toBe(true);
+
+    await testDb.delete(sessions);
+
+    expect(await requireLogin()).toEqual({ error: "Nao autenticado" });
+    expect(await requireAdmin()).toEqual({ error: "Nao autenticado" });
+  });
+});
+
 describe("barreira de rotas (refreshSession)", () => {
   function requestWithJar() {
     const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join("; ");

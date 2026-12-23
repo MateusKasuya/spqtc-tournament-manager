@@ -4,9 +4,7 @@ import { APIError } from "better-auth/api";
 import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
 import { auth } from "./better-auth";
 
-// Único ponto de autenticação do app (ADR 0008): sessão atual, exigir login e
-// exigir Admin, e entrar, cadastrar e sair. Por dentro é o Better Auth; a sessão
-// vem do cookie de cache (5 min) e só então do banco.
+// Único ponto de autenticação do app (ADR 0008), com o Better Auth por dentro.
 
 export type Account = {
   id: string;
@@ -14,21 +12,31 @@ export type Account = {
   name: string;
 };
 
-export const getAccount = cache(async (): Promise<Account | null> => {
-  const session = await auth.api.getSession({ headers: await headers() });
+async function readAccount(fresh: boolean): Promise<Account | null> {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+    query: fresh ? { disableCookieCache: true } : undefined,
+  });
   if (!session) return null;
   const { id, role, name } = session.user;
   return { id, role: role === "admin" ? "admin" : "player", name };
-});
+}
+
+// Páginas: vale o cookie de cache da sessão (5 min), sem ir ao banco.
+export const getAccount = cache(() => readAccount(false));
+
+// Actions conferem a sessão no banco, ignorando o cache: Senha temporária e perda
+// do papel Admin barram mutações na hora.
+const getFreshAccount = cache(() => readAccount(true));
 
 export async function requireLogin() {
-  const account = await getAccount();
+  const account = await getFreshAccount();
   if (!account) return { error: "Nao autenticado" };
   return { user: { id: account.id } };
 }
 
 export async function requireAdmin() {
-  const account = await getAccount();
+  const account = await getFreshAccount();
   if (!account) return { error: "Nao autenticado" };
   if (account.role !== "admin") return { error: "Apenas admins podem fazer isso" };
   return { user: { id: account.id } };
