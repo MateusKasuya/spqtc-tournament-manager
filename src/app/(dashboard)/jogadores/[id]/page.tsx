@@ -1,5 +1,5 @@
 import { redirect, notFound } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getPlayerById } from "@/db/queries/players";
 import { getPlayerStats, getPlayerSeasonHistory } from "@/db/queries/ranking";
 import { getCurrentSeason } from "@/db/queries/seasons";
@@ -11,7 +11,7 @@ export default async function PlayerProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
 
   const { id } = await params;

@@ -1,11 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAccount } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export default async function Home() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-
-  if (data?.claims?.sub) {
+  if (await getAccount()) {
     redirect("/dashboard");
   } else {
     redirect("/login");

@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdmin } from "@/lib/auth";
 import { revalidateTournament } from "@/lib/revalidate-tournament";
 import {
   STATUS_RULES,

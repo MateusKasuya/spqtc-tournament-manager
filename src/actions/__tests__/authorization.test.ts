@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdmin } from "@/lib/auth";
 import * as tournamentActions from "@/actions/tournaments";
 import * as participantActions from "@/actions/participants";
 import * as seasonActions from "@/actions/seasons";
