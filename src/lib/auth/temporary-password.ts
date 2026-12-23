@@ -1,8 +1,8 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { credentials, sessions, users } from "@/db/schema";
 import { auth } from "./better-auth";
-
-// Parte do módulo de autenticação que gera a Senha temporária (CONTEXT.md,
-// Acesso). Quem confere que é um Admin é a action.
 
 // Sem os caracteres que se confundem ao ditar ou ler (0/o, 1/l/i).
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -15,26 +15,30 @@ function randomPassword() {
   return Array.from({ length: GROUPS }, group).join("-");
 }
 
-// Troca a senha da Conta por uma Senha temporária e encerra as sessões dela. A
-// senha em claro só existe no retorno; no banco fica o hash bcrypt. Devolve null
-// se a Conta não existe.
+// Senha e sessões mudam juntas: uma Senha temporária nunca convive com as sessões antigas.
 export async function setTemporaryPassword(accountId: string): Promise<{ password: string } | null> {
-  const ctx = await auth.$context;
-  const user = await ctx.internalAdapter.findUserById(accountId);
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, accountId));
   if (!user) return null;
 
   const password = randomPassword();
-  const hash = await ctx.password.hash(password);
-  if (await ctx.internalAdapter.findCredentialAccount(accountId)) {
-    await ctx.internalAdapter.updatePassword(accountId, hash);
-  } else {
-    await ctx.internalAdapter.createAccount({
-      userId: accountId,
-      providerId: "credential",
-      accountId,
-      password: hash,
-    });
-  }
-  await ctx.internalAdapter.deleteUserSessions(accountId);
+  const hash = await (await auth.$context).password.hash(password);
+
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(credentials)
+      .set({ password: hash, updatedAt: new Date() })
+      .where(and(eq(credentials.userId, accountId), eq(credentials.providerId, "credential")))
+      .returning({ id: credentials.id });
+    if (updated.length === 0) {
+      await tx.insert(credentials).values({
+        id: randomUUID(),
+        userId: accountId,
+        providerId: "credential",
+        accountId,
+        password: hash,
+      });
+    }
+    await tx.delete(sessions).where(eq(sessions.userId, accountId));
+  });
   return { password };
 }

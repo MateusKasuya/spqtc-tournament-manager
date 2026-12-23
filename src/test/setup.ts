@@ -14,6 +14,7 @@ vi.mock("@/lib/auth", () => ({
   })),
   requireLogin: vi.fn(async () => ({ user: { id: "00000000-0000-0000-0000-000000000001" } })),
   requireAdmin: vi.fn(async () => ({ user: { id: "00000000-0000-0000-0000-000000000001" } })),
+  setTemporaryPassword: vi.fn(async () => null),
 }));
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),

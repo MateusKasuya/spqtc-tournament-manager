@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { generateTemporaryPassword } from "@/actions/players";
+import { generateTemporaryPassword } from "@/actions/accounts";
 import { Copy, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 

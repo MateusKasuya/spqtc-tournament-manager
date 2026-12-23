@@ -4,6 +4,8 @@ import { APIError } from "better-auth/api";
 import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
 import { auth } from "./better-auth";
 
+export { setTemporaryPassword } from "./temporary-password";
+
 // Único ponto de autenticação do app (ADR 0008), com o Better Auth por dentro.
 
 export type Account = {

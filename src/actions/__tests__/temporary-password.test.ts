@@ -1,13 +1,20 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { APIError } from "better-auth/api";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, setTemporaryPassword } from "@/lib/auth";
 import { auth } from "@/lib/auth/better-auth";
-import { generateTemporaryPassword } from "@/actions/players";
+import { generateTemporaryPassword } from "@/actions/accounts";
 import { testDb } from "@/test/db";
 import { credentials, users } from "@/db/schema";
 
 // A action é testada com o Better Auth de verdade sobre o banco de teste: a Conta
-// se cadastra, entra e sai pela API dele, como faria pelo app.
+// se cadastra, entra e sai pela API dele, como faria pelo app. Do módulo de
+// autenticação só o exigir Admin fica mockado.
+beforeEach(async () => {
+  const real = await vi.importActual<typeof import("@/lib/auth/temporary-password")>(
+    "@/lib/auth/temporary-password"
+  );
+  vi.mocked(setTemporaryPassword).mockImplementation(real.setTemporaryPassword);
+});
 
 const EMAIL = "conta@t.com";
 const OLD_PASSWORD = "senha-antiga";
@@ -88,6 +95,16 @@ describe("generateTemporaryPassword", () => {
     };
 
     expect(await canSignIn(res.password)).toBe(true);
+  });
+
+  it("o Admin nao gera Senha temporaria para a propria Conta e nada muda", async () => {
+    const accountId = await signUpAccount();
+    vi.mocked(requireAdmin).mockResolvedValueOnce({ user: { id: accountId } });
+
+    expect(await generateTemporaryPassword(accountId)).toEqual({
+      error: "A Senha temporaria e para outra Conta; troque a sua em Minha conta",
+    });
+    expect(await canSignIn(OLD_PASSWORD)).toBe(true);
   });
 
   it("Conta que nao existe retorna erro", async () => {
