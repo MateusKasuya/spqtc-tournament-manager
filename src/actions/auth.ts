@@ -46,10 +46,10 @@ export async function signup(formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  const { ok } = await signUp(parsed.data);
+  const result = await signUp(parsed.data);
 
-  if (!ok) {
-    return { error: "Não foi possível criar a conta" };
+  if (!result.ok) {
+    return { error: result.emailTaken ? "Email ja cadastrado" : "Nao foi possivel criar a conta" };
   }
 
   // Sem confirmação de e-mail: a Conta já entra.

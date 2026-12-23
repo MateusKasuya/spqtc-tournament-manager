@@ -59,7 +59,21 @@ describe("cadastro", () => {
   it("e-mail ja cadastrado e recusado", async () => {
     await signUp({ email: "dup@t.com", password: "segredo1" });
     await signOut();
-    expect(await signUp({ email: "dup@t.com", password: "outra-senha" })).toEqual({ ok: false });
+    expect(await signUp({ email: "dup@t.com", password: "outra-senha" })).toEqual({
+      ok: false,
+      emailTaken: true,
+    });
+  });
+
+  it("pela action, e-mail ja cadastrado tem mensagem propria", async () => {
+    const { signup } = await import("@/actions/auth");
+    await signUp({ email: "dup2@t.com", password: "segredo1" });
+    await signOut();
+    const data = new FormData();
+    data.set("email", "dup2@t.com");
+    data.set("password", "outra-senha");
+
+    expect(await signup(data)).toEqual({ error: "Email ja cadastrado" });
   });
 
   it("a sessao vale 30 dias", async () => {

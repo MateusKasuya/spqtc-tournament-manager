@@ -59,34 +59,42 @@ async function writeSessionCookies(responseHeaders: Headers) {
   }
 }
 
-// Recusa esperada do Better Auth (senha errada, e-mail já usado) vira { ok: false };
+// Recusa esperada do Better Auth (senha errada, e-mail já usado) vira ok: false;
 // o resto é falha de verdade e sobe.
-async function attempt(call: () => Promise<{ headers: Headers }>): Promise<{ ok: boolean }> {
+async function attempt(
+  call: () => Promise<{ headers: Headers }>
+): Promise<{ ok: true } | { ok: false; code?: string }> {
   try {
     const { headers: responseHeaders } = await call();
     await writeSessionCookies(responseHeaders);
     return { ok: true };
   } catch (error) {
-    if (error instanceof APIError) return { ok: false };
+    if (error instanceof APIError) return { ok: false, code: error.body?.code };
     throw error;
   }
 }
 
-export async function signIn({ email, password }: Credentials) {
-  return attempt(async () =>
+export async function signIn({ email, password }: Credentials): Promise<{ ok: boolean }> {
+  const { ok } = await attempt(async () =>
     auth.api.signInEmail({ body: { email, password }, headers: await headers(), returnHeaders: true })
   );
+  return { ok };
 }
 
 // A Conta nasce Comum, com o nome igual à parte do e-mail antes do @, e já entra.
-export async function signUp({ email, password }: Credentials) {
-  return attempt(async () =>
+export async function signUp({
+  email,
+  password,
+}: Credentials): Promise<{ ok: true } | { ok: false; emailTaken: boolean }> {
+  const result = await attempt(async () =>
     auth.api.signUpEmail({
       body: { email, password, name: email.split("@")[0] },
       headers: await headers(),
       returnHeaders: true,
     })
   );
+  if (result.ok) return result;
+  return { ok: false, emailTaken: result.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" };
 }
 
 export async function signOut() {
@@ -102,11 +110,12 @@ export async function changePassword({
   currentPassword: string;
   newPassword: string;
 }) {
-  return attempt(async () =>
+  const { ok } = await attempt(async () =>
     auth.api.changePassword({
       body: { currentPassword, newPassword, revokeOtherSessions: true },
       headers: await headers(),
       returnHeaders: true,
     })
   );
+  return { ok };
 }
