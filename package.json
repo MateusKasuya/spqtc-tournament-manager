@@ -25,7 +25,8 @@
     "e2e:dev": "tsx e2e/with-local-db.ts pnpm dev --port 3100",
     "db:check": "tsx scripts/db-check.ts",
     "db:migrate:deploy": "tsx scripts/db-migrate-deploy.ts",
-    "retrospectiva": "tsx scripts/season-retrospective.ts"
+    "retrospectiva": "tsx scripts/season-retrospective.ts",
+    "contas:importar": "tsx scripts/import-supabase-accounts.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
