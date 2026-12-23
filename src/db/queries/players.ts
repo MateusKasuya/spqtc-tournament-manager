@@ -3,17 +3,14 @@ import { players } from "@/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
+const playerListColumns = {
+  id: players.id,
+  name: players.name,
+  nickname: players.nickname,
+};
+
 export const getAllPlayers = unstable_cache(
-  async () => {
-    return db
-      .select({
-        id: players.id,
-        name: players.name,
-        nickname: players.nickname,
-      })
-      .from(players)
-      .orderBy(asc(players.name));
-  },
+  async () => db.select(playerListColumns).from(players).orderBy(asc(players.name)),
   ["all-players"],
   { revalidate: 300, tags: ["players"] }
 );
@@ -26,16 +23,10 @@ export async function getPlayerById(id: number) {
   return player ?? null;
 }
 
-// Só a tela de jogadores (Admin): com a Conta ligada, para a Senha temporária.
-// Sem cache, para o vínculo com a Conta nunca vir velho.
+// Sem cache, para o vínculo com a Conta (Senha temporária) nunca vir velho.
 export async function getAllPlayersWithAccount() {
   return db
-    .select({
-      id: players.id,
-      name: players.name,
-      nickname: players.nickname,
-      accountId: players.userId,
-    })
+    .select({ ...playerListColumns, accountId: players.userId })
     .from(players)
     .orderBy(asc(players.name));
 }
