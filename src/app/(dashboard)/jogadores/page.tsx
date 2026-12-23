@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PlayerBadges } from "@/components/badges/player-badges";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getAllPlayers } from "@/db/queries/players";
 import { CreatePlayerDialog } from "@/components/player/create-player-dialog";
 import { EditPlayerDialog } from "@/components/player/edit-player-dialog";
@@ -8,7 +8,7 @@ import { DeletePlayerButton } from "@/components/player/delete-player-button";
 import Link from "next/link";
 
 export default async function JogadoresPage() {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
   if (profile.role !== "admin") redirect("/dashboard");
 

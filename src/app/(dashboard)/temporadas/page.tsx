@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getSeasons } from "@/db/queries/seasons";
 import { SeasonFormDialog } from "@/components/tournament/season-form-dialog";
 import { ToggleSeasonButton } from "@/components/season/toggle-season-button";
@@ -12,7 +12,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default async function TemporadasPage() {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
   if (profile.role !== "admin") redirect("/dashboard");
 

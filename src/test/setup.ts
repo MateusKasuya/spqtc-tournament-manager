@@ -6,24 +6,14 @@ vi.mock("@/db", async () => ({ db: (await import("@/test/db")).testDb }));
 
 export const TEST_USER_ID = "00000000-0000-0000-0000-000000000001";
 
-vi.mock("@/lib/require-admin", () => ({
-  requireAdmin: vi.fn(async () => ({ user: { id: "00000000-0000-0000-0000-000000000001" } })),
-}));
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: vi.fn(async () => ({
-    auth: {
-      getClaims: vi.fn(async () => ({
-        data: { claims: { sub: "00000000-0000-0000-0000-000000000001" } },
-      })),
-    },
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn(async () => ({ data: { role: "admin" } })),
-        })),
-      })),
-    })),
+// Borda da autenticação: as actions passam pelo módulo @/lib/auth, mockado aqui
+// como a sessão de um Admin. O teste do próprio módulo o desmocka.
+vi.mock("@/lib/auth", () => ({
+  getAccount: vi.fn(async () => ({
+    id: "00000000-0000-0000-0000-000000000001", role: "admin", name: "Test",
   })),
+  requireLogin: vi.fn(async () => ({ user: { id: "00000000-0000-0000-0000-000000000001" } })),
+  requireAdmin: vi.fn(async () => ({ user: { id: "00000000-0000-0000-0000-000000000001" } })),
 }));
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),

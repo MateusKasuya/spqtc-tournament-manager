@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getSeasonRanking, getSeasonPointsByTournament, getSeasonRankingFund } from "@/db/queries/ranking";
 import { getSeasons } from "@/db/queries/seasons";
 import { pickCurrentSeason } from "@/lib/season-status";
@@ -16,7 +16,7 @@ export default async function RankingPage({
 }: {
   searchParams: Promise<{ season?: string }>;
 }) {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
 
   const params = await searchParams;

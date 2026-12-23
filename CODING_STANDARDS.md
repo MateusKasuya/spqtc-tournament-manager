@@ -13,7 +13,7 @@ Convenções deste repositório que o tooling não enforça — ESLint e `tsc` c
 
 Toda action segue o mesmo esqueleto, nesta ordem:
 
-1. `const auth = await requireAdmin(); if ("error" in auth) return auth;`
+1. `const auth = await requireAdmin(); if ("error" in auth) return auth;` (de `@/lib/auth`, o único módulo de autenticação: sessão, Conta, exigir login e exigir Admin)
 2. Validação com zod via `safeParse`; em falha, `return { error: parsed.error.issues[0].message }`.
 3. Mutação — passos múltiplos sempre dentro de `db.transaction`.
 4. `revalidatePath(...)` para **todas** as rotas afetadas.
@@ -85,7 +85,7 @@ Persistência de eventos (hoje: o Ledger de Knockout, `knockout-ledger.ts`). Cat
 
 ## Testes
 
-- Vitest + pglite (`pnpm test`). Teste de action é de integração: banco real em memória, sem mock de drizzle — mocka-se só a borda (`@/db` → testDb, supabase auth, `next/cache`, `next/navigation`), já configurado em `src/test/setup.ts`.
+- Vitest + pglite (`pnpm test`). Teste de action é de integração: banco real em memória, sem mock de drizzle — mocka-se só a borda (`@/db` → testDb, o módulo de autenticação `@/lib/auth`, `next/cache`, `next/navigation`), já configurado em `src/test/setup.ts`.
 - Use os seeds de `src/test/setup.ts` (`seedTournament`, `seedPlayer`, `seedParticipant`, …) em vez de insert manual.
 - Contrato de action: `expect(res).toHaveProperty("error")` / `.not.toHaveProperty("error")`, seguido da verificação de estado no banco via queries.
 - Nome de teste em português descrevendo o comportamento ("addParticipant em torneio finished retorna erro").

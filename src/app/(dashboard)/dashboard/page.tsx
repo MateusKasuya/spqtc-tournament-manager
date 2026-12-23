@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PlayerBadges } from "@/components/badges/player-badges";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getTournaments } from "@/db/queries/tournaments";
 import { getCurrentSeason } from "@/db/queries/seasons";
 import { getSeasonRanking } from "@/db/queries/ranking";
@@ -14,7 +14,7 @@ import { CalendarDays, Plus, Trophy } from "lucide-react";
 import Link from "next/link";
 
 export default async function DashboardPage() {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
 
   // A temporada em foco: a ativa ou, depois de Encerrar, a encerrada mais recente.

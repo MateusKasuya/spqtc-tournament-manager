@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdmin } from "@/lib/auth";
 import { db } from "@/db";
 import { badges, seasons, tournaments } from "@/db/schema";
 import { eq } from "drizzle-orm";

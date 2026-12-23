@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { signIn, signOut, signUp } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -10,8 +10,6 @@ const loginSchema = z.object({
 });
 
 export async function login(formData: FormData) {
-  const supabase = await createClient();
-
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -21,9 +19,9 @@ export async function login(formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { ok } = await signIn(parsed.data);
 
-  if (error) {
+  if (!ok) {
     return { error: "Email ou senha incorretos" };
   }
 
@@ -36,8 +34,6 @@ const signupSchema = z.object({
 });
 
 export async function signup(formData: FormData) {
-  const supabase = await createClient();
-
   const parsed = signupSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -47,14 +43,14 @@ export async function signup(formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  const { data, error } = await supabase.auth.signUp(parsed.data);
+  const result = await signUp(parsed.data);
 
-  if (error) {
+  if (!result.ok) {
     return { error: "Não foi possível criar a conta" };
   }
 
   // Se há sessão, o usuário já está logado (confirmação de email desativada)
-  if (data.session) {
+  if (result.signedIn) {
     redirect("/dashboard");
   }
 
@@ -63,7 +59,6 @@ export async function signup(formData: FormData) {
 }
 
 export async function logout() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  await signOut();
   redirect("/login");
 }

@@ -1,38 +1,10 @@
-import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { fetchWithTimeout } from "@/lib/supabase/fetch";
+import { refreshSession } from "@/lib/auth/proxy";
 
 const publicRoutes = ["/login", "/cadastro", "/api/auth/callback"];
 
 export async function proxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      global: { fetch: fetchWithTimeout },
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
-  // getClaims valida o JWT localmente (chaves ES256 via JWKS em cache), sem ida ao Auth
-  // a cada request; ainda renova a sessao quando o token expira.
-  const { data } = await supabase.auth.getClaims();
-  const user = data?.claims ?? null;
+  const { response, signedIn } = await refreshSession(request);
 
   const { pathname } = request.nextUrl;
 
@@ -41,20 +13,20 @@ export async function proxy(request: NextRequest) {
       (route) => pathname === route || pathname.startsWith(`${route}/`)
     )
   ) {
-    return supabaseResponse;
+    return response;
   }
 
-  if (!user) {
+  if (!signedIn) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     const redirectResponse = NextResponse.redirect(url);
-    supabaseResponse.cookies
+    response.cookies
       .getAll()
       .forEach((cookie) => redirectResponse.cookies.set(cookie));
     return redirectResponse;
   }
 
-  return supabaseResponse;
+  return response;
 }
 
 export const config = {

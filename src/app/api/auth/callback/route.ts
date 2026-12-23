@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { confirmEmailCode } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -11,12 +11,10 @@ export async function GET(request: Request) {
       : "/dashboard";
 
   if (code) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    const { ok } = await confirmEmailCode(code);
+    if (ok) {
       return NextResponse.redirect(`${origin}${next}`);
     }
-    console.error("auth callback exchange failed", error);
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth`);
