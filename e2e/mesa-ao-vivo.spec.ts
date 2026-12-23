@@ -14,8 +14,8 @@ import {
 } from "./support/tournament";
 
 // Dois navegadores ao mesmo tempo: o admin age no dele e o jogador só assiste à
-// Mesa ao vivo no seu, sem recarregar. Cada mudança que chega ao jogador passou
-// pelo realtime do Supabase e pelas policies de leitura (RLS) do usuário comum.
+// Mesa ao vivo no seu, sem recarregar. Cada mudança chega ao jogador pela versão
+// da mesa, que a tela dele pergunta a cada 3 s (ADR 0008).
 // O projeto "iphone" roda este mesmo arquivo em WebKit com o jogador no celular.
 
 // O `page` do teste é o do jogador (no projeto "iphone", um iPhone).

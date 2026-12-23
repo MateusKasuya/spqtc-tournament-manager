@@ -12,12 +12,10 @@ import {
   toIsoOrNull,
   clockTone,
   ringTotalSecs,
-  fromRawRow,
   reanchorLevel,
   type ClockState,
   type StructureLevel,
   type ClockLevel,
-  type ClockRawRow,
 } from "@/lib/tournament-clock";
 
 const NOW = new Date("2026-09-22T12:00:00.000Z");
@@ -362,48 +360,6 @@ describe("Relógio do torneio: denominador do anel de progresso", () => {
 
   it("sem Níveis configurados, devolve zero", () => {
     expect(ringTotalSecs({ ...BASE, currentBlindLevel: 1 }, [])).toBe(0);
-  });
-});
-
-describe("Relógio do torneio: conversão da linha crua do realtime", () => {
-  const PREV: ClockState = { ...BASE, currentBlindLevel: 1, timerRemainingSecs: 500 };
-
-  it("linha completa substitui todos os campos e converte o instante para Date", () => {
-    const row: ClockRawRow = {
-      current_blind_level: 2,
-      timer_running: true,
-      timer_remaining_secs: 1200,
-      timer_started_at: NOW.toISOString(),
-      break_active: false,
-      level_remaining_secs: null,
-      break_total_secs: null,
-    };
-    const result = fromRawRow(PREV, row);
-    expect(result.currentBlindLevel).toBe(2);
-    expect(result.timerRunning).toBe(true);
-    expect(result.timerRemainingSecs).toBe(1200);
-    expect(result.timerStartedAt).toEqual(NOW);
-    expect(result.timerStartedAt).toBeInstanceOf(Date);
-  });
-
-  it("timer_started_at nulo vira null, não uma Date inválida", () => {
-    const result = fromRawRow(PREV, { timer_started_at: null });
-    expect(result.timerStartedAt).toBeNull();
-  });
-
-  it("linha parcial preserva os campos ausentes do estado anterior", () => {
-    const result = fromRawRow(PREV, { timer_running: true });
-    expect(result.timerRunning).toBe(true);
-    expect(result.currentBlindLevel).toBe(PREV.currentBlindLevel);
-    expect(result.timerRemainingSecs).toBe(PREV.timerRemainingSecs);
-    expect(result.breakActive).toBe(PREV.breakActive);
-  });
-
-  it("campos nuláveis chegando como null (não undefined) sobrescrevem o anterior", () => {
-    const prevWithBreak: ClockState = { ...PREV, levelRemainingSecs: 42, breakTotalSecs: 600 };
-    const result = fromRawRow(prevWithBreak, { level_remaining_secs: null, break_total_secs: null });
-    expect(result.levelRemainingSecs).toBeNull();
-    expect(result.breakTotalSecs).toBeNull();
   });
 });
 
