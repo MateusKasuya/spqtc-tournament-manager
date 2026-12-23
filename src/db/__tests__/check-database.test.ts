@@ -127,6 +127,16 @@ describe("conferência do banco", () => {
       expect(report).toContain("Triggers em auth.users: schema auth ausente (banco fora do Supabase), nao checados");
     });
 
+    it("fora do Supabase, RLS só aparece no relatório (as migrations de RLS não agem lá)", async () => {
+      const db = await migratedDb(new PGlite());
+
+      const { drift, report } = await checkDatabase(db, { mode, journal });
+
+      expect(drift).toEqual([]);
+      expect(report).toContain("RLS em public: 0 de");
+      expect(report).toContain("(banco fora do Supabase, nao exigido)");
+    });
+
     it("banco sem a tabela de controle do drizzle tem o journal inteiro pendente", async () => {
       const db = drizzle(await supabaseLikePg());
 
