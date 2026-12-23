@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { PlayerBadges } from "@/components/badges/player-badges";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getTournamentById, getBlindStructure, getPrizeStructure } from "@/db/queries/tournaments";
 import { getBlindTemplates } from "@/db/queries/blind-templates";
 import { getPrizeTemplates } from "@/db/queries/prize-templates";
@@ -44,7 +44,7 @@ export default async function TorneioPage({ params }: PageProps) {
   if (isNaN(tournamentId)) notFound();
 
   const [profile, tournament, blindLevels, prizePositions, blindTemplates, prizeTemplatesList, participantsList, financialSummary, allPlayers, seasonsList] = await Promise.all([
-    getProfile(),
+    getAccount(),
     getTournamentById(tournamentId),
     getBlindStructure(tournamentId),
     getPrizeStructure(tournamentId),

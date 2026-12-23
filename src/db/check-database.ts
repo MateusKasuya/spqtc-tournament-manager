@@ -1,7 +1,7 @@
 /**
  * Conferência do banco: compara o banco com o que o repo espera, só em leitura
- * (migrations do journal, RLS e policies de public, publicação do Realtime e o
- * trigger de auth.users). Recebe a conexão Drizzle de qualquer driver
+ * (migrations do journal, RLS e policies de public e o trigger de auth.users; a
+ * publicação do Realtime só é reportada, a Mesa ao vivo não a usa mais). Recebe a conexão Drizzle de qualquer driver
  * (postgres-js no `pnpm db:check`, pglite nos testes).
  *
  * Modos:
@@ -14,8 +14,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-// relativo, e não @/, porque o `pnpm db:check` roda este módulo pelo tsx
-import { MESA_REALTIME_TABLES } from "../lib/mesa-realtime";
 
 export const MIGRATIONS_FOLDER = "drizzle/migrations";
 const PUBLICATION = "supabase_realtime";
@@ -30,6 +28,9 @@ export type DbFacts = {
   // null: tabela de controle do drizzle não existe
   appliedMigrations: number[] | null;
   tables: { name: string; rls: boolean }[];
+  // false: banco fora do Supabase (sem o papel authenticated e auth.uid()), onde as
+  // migrations de RLS não agem e RLS não é exigido
+  rlsRequired: boolean;
   policies: { table: string; name: string; command: string; roles: string[] }[];
   // null: publicação não existe (banco fora do Supabase)
   publicationTables: string[] | null;
@@ -106,6 +107,12 @@ async function collectFacts(db: CheckConnection): Promise<DbFacts> {
         ORDER BY c.relname
       `);
 
+      // A mesma condição com que as migrations de RLS (0006, 0011, 0017) agem.
+      const [{ required: rlsRequired }] = await run<{ required: boolean }>(sql`
+        SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+          AND to_regprocedure('auth.uid()') IS NOT NULL AS required
+      `);
+
       const policies = await run<DbFacts["policies"][number]>(sql`
         SELECT tablename AS table, policyname AS name, cmd AS command, roles::text[] AS roles
         FROM pg_policies
@@ -141,7 +148,7 @@ async function collectFacts(db: CheckConnection): Promise<DbFacts> {
           `)
         : null;
 
-      return { readOnly, appliedMigrations, tables, policies, publicationTables, authUserTriggers };
+      return { readOnly, appliedMigrations, tables, rlsRequired, policies, publicationTables, authUserTriggers };
     },
     { accessMode: "read only" }
   );
@@ -173,16 +180,8 @@ function findDrift(mode: CheckMode, journal: JournalEntry[], facts: DbFacts): st
     drift.push(`journal tem ${journal.length} migrations e o banco tem ${appliedCount}`);
   }
 
-  for (const table of facts.tables.filter((t) => !t.rls)) {
+  for (const table of facts.tables.filter((t) => facts.rlsRequired && !t.rls)) {
     drift.push(`tabela public.${table.name} sem RLS`);
-  }
-
-  if (facts.publicationTables) {
-    for (const table of MESA_REALTIME_TABLES) {
-      if (!facts.publicationTables.includes(table)) {
-        drift.push(`tabela ${table} fora da publicacao ${PUBLICATION}`);
-      }
-    }
   }
 
   if (facts.authUserTriggers) {
@@ -213,7 +212,10 @@ function formatReport(mode: CheckMode, journal: JournalEntry[], facts: DbFacts, 
   }
 
   lines.push("");
-  lines.push(`RLS em public: ${facts.tables.filter((t) => t.rls).length} de ${facts.tables.length} tabelas`);
+  lines.push(
+    `RLS em public: ${facts.tables.filter((t) => t.rls).length} de ${facts.tables.length} tabelas` +
+      (facts.rlsRequired ? "" : " (banco fora do Supabase, nao exigido)")
+  );
   for (const table of facts.tables) {
     lines.push(`  ${table.rls ? "ligado " : "SEM RLS"}  ${table.name}`);
   }
@@ -226,11 +228,9 @@ function formatReport(mode: CheckMode, journal: JournalEntry[], facts: DbFacts, 
 
   lines.push("");
   if (facts.publicationTables) {
-    lines.push(`Publicacao ${PUBLICATION}: ${facts.publicationTables.join(", ") || "(vazia)"}`);
-    for (const table of MESA_REALTIME_TABLES) {
-      const ok = facts.publicationTables.includes(table);
-      lines.push(`  ${ok ? "presente" : "FALTANDO"}  ${table} (Mesa ao vivo)`);
-    }
+    lines.push(
+      `Publicacao ${PUBLICATION} (so reportada): ${facts.publicationTables.join(", ") || "(vazia)"}`
+    );
   } else {
     lines.push(`Publicacao ${PUBLICATION}: nao existe (banco fora do Supabase), nao checada`);
   }

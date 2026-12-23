@@ -1,7 +1,7 @@
 /**
  * Confere o banco de DATABASE_URL (.env.local) contra o que o repo espera, só em
- * leitura: migrations do journal, RLS e policies de public, publicação do Realtime
- * e o trigger de auth.users. A conferência mora em src/db/check-database.ts, aqui
+ * leitura: migrations do journal, RLS e policies de public e o trigger de
+ * auth.users (a publicação do Realtime só é reportada). A conferência mora em src/db/check-database.ts, aqui
  * no modo manual (banco à frente do journal é drift).
  * Run: pnpm db:check — exit 0 sem drift, 1 com drift, 2 se não conseguiu checar.
  */

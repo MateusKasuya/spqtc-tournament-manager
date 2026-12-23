@@ -1,15 +1,21 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
-import { loadMesaLive } from "@/db/queries/mesa";
+import { requireLogin } from "@/lib/auth";
+import { loadMesaSnapshot } from "@/db/queries/mesa";
+import { getMesaVersion } from "@/db/queries/tournaments";
 
-// Leitura leve usada pelo hook useMesaSnapshot para re-sincronizar a mesa ao vivo
-// sem re-renderizar toda a árvore RSC (como faria router.refresh()).
-// Mesmo caminho de carga da página da mesa (loadMesaSnapshot compõe loadMesaLive).
-export async function getMesaLiveData(tournamentId: number) {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) throw new Error("Nao autorizado");
+// Leituras da Mesa ao vivo (useMesaSnapshot), sem re-renderizar a árvore RSC como
+// faria router.refresh().
+export async function fetchMesaVersion(tournamentId: number) {
+  const auth = await requireLogin();
+  if ("error" in auth) return auth;
 
-  return loadMesaLive(tournamentId);
+  return getMesaVersion(tournamentId);
+}
+
+export async function fetchMesaSnapshot(tournamentId: number) {
+  const auth = await requireLogin();
+  if ("error" in auth) return auth;
+
+  return loadMesaSnapshot(tournamentId);
 }

@@ -9,7 +9,7 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./src/test/setup.ts"],
     fileParallelism: false,
-    // e2e é do Playwright (`pnpm e2e`) e precisa do Supabase local.
+    // e2e é do Playwright (`pnpm e2e`) e precisa do Postgres local em Docker.
     exclude: [...configDefaults.exclude, "e2e/**"],
   },
 });

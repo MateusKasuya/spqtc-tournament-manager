@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { localSupabase } from "./support/local-supabase";
+import { localDb } from "./support/local-db";
 import { E2E_USERS } from "./support/users";
 
 // O jogador vê o torneio e a Mesa ao vivo, mas nenhum controle de admin. O mesmo
@@ -96,7 +96,7 @@ async function createRunningTournament(): Promise<RunningTournament> {
     awaitingBuyInName: `Aguardando E2E ${suffix}`,
     inPlayName: `Em jogo E2E ${suffix}`,
   };
-  const sql = postgres(localSupabase().appEnv.DATABASE_URL, { max: 1, onnotice: () => {} });
+  const sql = postgres(localDb().appEnv.DATABASE_URL, { max: 1, onnotice: () => {} });
   try {
     const [admin] = await sql`SELECT id FROM public.users WHERE email = ${E2E_USERS.admin.email}`;
     if (!admin) throw new Error("Admin do setup nao encontrado em public.users.");

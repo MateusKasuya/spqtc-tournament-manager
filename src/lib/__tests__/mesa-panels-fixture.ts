@@ -7,6 +7,7 @@ import type { MesaLevel, MesaParticipant, MesaSnapshot, MesaTournament } from "@
 export function makeTournament(overrides: Partial<MesaTournament> = {}): MesaTournament {
   return {
     id: 1,
+    mesaVersion: 0,
     name: "Torneio de teste",
     status: "running",
     tournamentType: "normal",

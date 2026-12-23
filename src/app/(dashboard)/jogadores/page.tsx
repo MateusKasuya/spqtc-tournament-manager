@@ -1,18 +1,19 @@
 import { redirect } from "next/navigation";
 import { PlayerBadges } from "@/components/badges/player-badges";
-import { getProfile } from "@/lib/get-profile";
-import { getAllPlayers } from "@/db/queries/players";
+import { getAccount } from "@/lib/auth";
+import { getAllPlayersWithAccount } from "@/db/queries/players";
 import { CreatePlayerDialog } from "@/components/player/create-player-dialog";
 import { EditPlayerDialog } from "@/components/player/edit-player-dialog";
 import { DeletePlayerButton } from "@/components/player/delete-player-button";
+import { TemporaryPasswordDialog } from "@/components/player/temporary-password-dialog";
 import Link from "next/link";
 
 export default async function JogadoresPage() {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
   if (profile.role !== "admin") redirect("/dashboard");
 
-  const playersList = await getAllPlayers();
+  const playersList = await getAllPlayersWithAccount();
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -51,6 +52,9 @@ export default async function JogadoresPage() {
                 )}
               </Link>
               <div className="flex items-center gap-1 shrink-0">
+                {player.accountId && (
+                  <TemporaryPasswordDialog accountId={player.accountId} playerName={player.name} />
+                )}
                 <EditPlayerDialog player={player} />
                 <DeletePlayerButton playerId={player.id} />
               </div>

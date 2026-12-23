@@ -26,6 +26,24 @@ _Avoid_: ativo, vivo, jogando
 Colocação do Participante no torneio: 1 para o Campeão, que é o Coroado a não ser que um acordo dê o 1º a outro; para quem caiu, a ordem inversa das Eliminações, sem repetir e sem buracos (o último a cair fica logo abaixo de quem ainda está em jogo). É renumerada quando um Desfazer ou um buy-in tardio muda o número de Participantes. Um acordo fixa a Posição final de quem está nele, mesmo de quem ainda está em jogo, e só refazer a distribuição a muda: o jogo pode continuar depois do acordo, mas Knockout, Desfazer, Coroação e buy-in tardio só posicionam quem está fora do acordo, pulando as posições do acordo. Quem sai do acordo ao refazer a distribuição volta à posição que a mesa dá (sem posição se ainda está em jogo, a da Eliminação se caiu), pulando as posições do acordo. O Coroado fora do acordo mantém o 1º, a não ser que o acordo dê o 1º a outro: aí ele também pula as posições do acordo e fica com a primeira livre.
 _Avoid_: colocação, finish position
 
+### Acesso
+
+**Conta**:
+Acesso de uma pessoa ao app, com e-mail e senha. Pode estar ligada a um Jogador do cadastro ou não; quem joga não precisa ter Conta, e quem tem Conta não precisa ser Jogador.
+_Avoid_: usuário, login, user
+
+**Admin**:
+Papel da Conta que opera os torneios: lança buy-ins, Knockouts e Rebuys, controla o Relógio e gera Senhas temporárias.
+_Avoid_: administrador, dono
+
+**Comum**:
+Papel da Conta que só acompanha: vê torneios, Mesa ao vivo e ranking, sem alterar nada.
+_Avoid_: player, jogador (para o papel), membro
+
+**Senha temporária**:
+Senha que um Admin gera para outra Conta, mostrada uma única vez para ser repassada. Não precisa ser trocada; a pessoa troca a própria senha em Minha conta quando quiser.
+_Avoid_: senha provisória, reset
+
 ### Torneio
 
 **Bounty Builder**:

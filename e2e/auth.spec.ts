@@ -25,13 +25,13 @@ test("senha errada mostra a mensagem de erro e continua no login", async ({ page
 test("cadastro cria a conta e o perfil e entra como jogador", async ({ page }) => {
   const localPart = await signUpNewUser(page);
 
-  // O nome vem do trigger handle_new_user: sem metadata, a parte antes do @.
+  // O nome da Conta nova é a parte do e-mail antes do @.
   await expect(page.getByRole("heading", { name: `Ola, ${localPart}!` })).toBeVisible();
   await expect(page.getByText("Jogador", { exact: true })).toBeVisible();
 });
 
-// Usuário próprio: o signOut do Supabase revoga todas as sessões do usuário, e
-// sair com o admin ou o jogador do setup invalidaria as sessões salvas deles.
+// Usuário próprio: sair com o admin ou o jogador do setup encerraria a sessão
+// salva deles, que os outros specs usam.
 test("logout volta ao login e a pagina interna volta a exigir login", async ({ page }) => {
   await signUpNewUser(page);
 

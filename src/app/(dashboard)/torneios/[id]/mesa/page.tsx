@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { loadMesaSnapshot } from "@/db/queries/mesa";
 import { MesaAoVivo } from "@/components/live-table/mesa-ao-vivo";
 
@@ -14,7 +14,7 @@ export default async function MesaPage({ params }: PageProps) {
   const tournamentId = Number(id);
   if (isNaN(tournamentId)) notFound();
 
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
 
   const snapshot = await loadMesaSnapshot(tournamentId);

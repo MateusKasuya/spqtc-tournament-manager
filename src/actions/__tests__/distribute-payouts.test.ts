@@ -13,7 +13,7 @@ import {
 } from "@/actions/participants";
 import { getParticipantByPlayerAndTournament } from "@/db/queries/participants";
 import { getTournamentFinancialSummary } from "@/db/queries/transactions";
-import { getMesaLiveData } from "@/actions/mesa";
+import { fetchMesaSnapshot } from "@/actions/mesa";
 import { updateTournamentStatus } from "@/actions/tournaments";
 import { getPlayerStats } from "@/db/queries/ranking";
 import { loadPrizePool } from "@/db/ledger/saldo";
@@ -374,7 +374,9 @@ describe("cenario do Premio orfao (#123)", () => {
     expect(await distributePayouts(t, [{ playerId: players[0], amount: 50, position: 1 }])).toEqual({ success: true });
 
     const page = await loadPrizePool(testDb, t);
-    const mesa = derivePrizesPaid(await getMesaLiveData(t));
+    const snapshot = await fetchMesaSnapshot(t);
+    if (!snapshot || "error" in snapshot) throw new Error("torneio sem snapshot");
+    const mesa = derivePrizesPaid(snapshot);
     expect(page.prizePool).toBe(200);
     expect(page.prizesPaid).toBe(50);
     expect(mesa?.total).toBe(50);

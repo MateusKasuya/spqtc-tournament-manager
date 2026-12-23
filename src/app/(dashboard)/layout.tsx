@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { MobileHeader } from "@/components/layout/mobile-header";
@@ -11,7 +11,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const profile = await getProfile();
+  const profile = await getAccount();
   if (!profile) redirect("/login");
   // Insígnias de todos os Jogadores: os selos ao lado de cada nome, em qualquer tela.
   const badges = await getCachedBadgeGroups();

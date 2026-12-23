@@ -1,4 +1,4 @@
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getTournaments } from "@/db/queries/tournaments";
 import { TournamentCard } from "@/components/tournament/tournament-card";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -7,7 +7,7 @@ import { Plus, Trophy } from "lucide-react";
 
 export default async function TorneiosPage() {
   const [profile, allTournaments] = await Promise.all([
-    getProfile(),
+    getAccount(),
     getTournaments(),
   ]);
 

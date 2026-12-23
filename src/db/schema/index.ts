@@ -1,4 +1,5 @@
 export { users } from "./users";
+export { sessions, credentials, verifications } from "./auth";
 export { players } from "./players";
 export { seasons } from "./seasons";
 export { tournaments } from "./tournaments";

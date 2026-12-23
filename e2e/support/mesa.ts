@@ -22,7 +22,7 @@ export function mesaRow(page: Page, name: string) {
 
 // Card da Mesa ao vivo (Jogadores, Fichas em jogo, Prize pool...). Com detalhe
 // para abrir, o card é um botão cujo nome é "<rótulo>: <número>. Ver detalhes".
-// Quem só assiste espera o realtime: passe `ACTION_TIMEOUT` em `options`.
+// Quem só assiste espera a próxima consulta da versão: passe `ACTION_TIMEOUT` em `options`.
 export async function expectStatCard(
   page: Page,
   label: string,

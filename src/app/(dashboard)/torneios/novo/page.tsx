@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getSeasons } from "@/db/queries/seasons";
 import { TournamentForm } from "@/components/tournament/tournament-form";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 export default async function NovoTorneioPage() {
-  const [profile, seasons] = await Promise.all([getProfile(), getSeasons()]);
+  const [profile, seasons] = await Promise.all([getAccount(), getSeasons()]);
 
   if (!profile) redirect("/login");
   if (profile.role !== "admin") redirect("/torneios");

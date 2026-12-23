@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdmin } from "@/lib/auth";
 import * as tournamentActions from "@/actions/tournaments";
 import * as participantActions from "@/actions/participants";
 import * as seasonActions from "@/actions/seasons";
 import * as playerActions from "@/actions/players";
+import * as accountActions from "@/actions/accounts";
 import * as blindTemplateActions from "@/actions/blind-templates";
 import * as prizeTemplateActions from "@/actions/prize-templates";
 import { testDb } from "@/test/db";
@@ -94,6 +95,13 @@ const ADMIN_ACTIONS: Record<string, { module: object; actions: Record<string, Ad
       deletePlayer: (f) => playerActions.deletePlayer(f.player),
     },
   },
+  accounts: {
+    module: accountActions,
+    actions: {
+      // A Conta do setup não tem senha: se passasse, a credencial nova apareceria no dump.
+      generateTemporaryPassword: () => accountActions.generateTemporaryPassword(TEST_USER_ID),
+    },
+  },
   "blind-templates": {
     module: blindTemplateActions,
     actions: {
@@ -121,6 +129,8 @@ const MUTABLE_TABLES = [
   schema.blindTemplates,
   schema.prizeTemplates,
   schema.badges,
+  schema.credentials,
+  schema.sessions,
 ];
 
 async function dumpDb() {

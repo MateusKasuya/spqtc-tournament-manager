@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getProfile } from "@/lib/get-profile";
+import { getAccount } from "@/lib/auth";
 import { getTournamentById } from "@/db/queries/tournaments";
 import { getSeasons } from "@/db/queries/seasons";
 import { hasAddon, hasConfirmedBuyIn } from "@/db/queries/participants";
@@ -19,7 +19,7 @@ export default async function EditarTorneioPage({ params }: PageProps) {
   if (isNaN(tournamentId)) notFound();
 
   const [profile, tournament, seasons, confirmedBuyIn, addonRegistered] = await Promise.all([
-    getProfile(),
+    getAccount(),
     getTournamentById(tournamentId),
     getSeasons(),
     hasConfirmedBuyIn(tournamentId),

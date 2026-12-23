@@ -39,12 +39,29 @@ jobs:
         run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+          # Valor de teste, não é segredo: o build só precisa que exista.
+          BETTER_AUTH_SECRET: ci-segredo-de-teste-nao-usar-fora-do-ci-0123456789
 
-  # E2E com Playwright contra o Supabase local (ADR 0003). Separado do verify e
-  # sem nenhum secret: tudo aponta para o Supabase que o próprio job sobe.
+  # E2E com Playwright contra um Postgres 17 (ADR 0008). Separado do verify e
+  # sem nenhum secret: tudo aponta para o Postgres que o próprio job sobe, na
+  # porta que e2e/support/local-db.ts usa por padrão.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -53,13 +70,6 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.72.7
-
-      - name: Supabase local
-        run: pnpm supabase:start
 
       # Pelo caminho do deploy de Production (db:migrate:deploy sobre postgres-js,
       # ADR 0004), e não pelo drizzle-kit: é a única cobertura dele no CI (#170).

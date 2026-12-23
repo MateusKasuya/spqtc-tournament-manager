@@ -81,14 +81,24 @@ export const clockStateColumns = {
 } as const;
 
 // Projeção da configuração do torneio que a mesa ao vivo usa, derivada de
-// `MESA_CONFIG_COLUMNS` (o realtime aplica as mesmas colunas). O Relógio fica
+// `MESA_CONFIG_COLUMNS`, com a versão da mesa (`getMesaVersion`). O Relógio fica
 // em `clockStateColumns`.
 const mesaTournamentColumns = {
   id: tournaments.id,
+  mesaVersion: tournaments.mesaVersion,
   ...(Object.fromEntries(
     (Object.keys(MESA_CONFIG_COLUMNS) as MesaConfigKey[]).map((key) => [key, tournaments[key]])
   ) as { [K in MesaConfigKey]: (typeof tournaments)[K] }),
 };
+
+// Leitura mínima que a Mesa ao vivo faz a cada 3 s: só a versão da mesa.
+export async function getMesaVersion(tournamentId: number) {
+  const [row] = await db
+    .select({ mesaVersion: tournaments.mesaVersion })
+    .from(tournaments)
+    .where(eq(tournaments.id, tournamentId));
+  return row?.mesaVersion ?? null;
+}
 
 export async function getMesaTournament(tournamentId: number) {
   const [tournament] = await db

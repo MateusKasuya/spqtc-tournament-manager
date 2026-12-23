@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import { participants, transactions, tournaments } from "@/db/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdmin } from "@/lib/auth";
 import { revalidateTournament } from "@/lib/revalidate-tournament";
 import { STATUS_RULES, type StatusRule } from "@/lib/tournament-status";
 import { clockStateColumns, getTournamentRequiringStatus } from "@/db/queries/tournaments";

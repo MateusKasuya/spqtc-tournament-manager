@@ -1,19 +1,16 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { login } from "@/actions/auth";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-function LoginForm() {
+export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const searchParams = useSearchParams();
-  const authError = searchParams.get("error");
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -37,11 +34,6 @@ function LoginForm() {
             Entrar
           </h2>
 
-          {authError && (
-            <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              Erro ao confirmar email. Tente novamente.
-            </p>
-          )}
           {error && (
             <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
@@ -91,13 +83,5 @@ function LoginForm() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense>
-      <LoginForm />
-    </Suspense>
   );
 }
