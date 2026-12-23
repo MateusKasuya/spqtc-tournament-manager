@@ -43,3 +43,33 @@ export async function requireAdmin() {
   if (account.role !== "admin") return { error: "Apenas admins podem fazer isso" };
   return { user: { id: account.id } };
 }
+
+type Credentials = { email: string; password: string };
+
+export async function signIn(credentials: Credentials): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(credentials);
+  return { ok: !error };
+}
+
+// signedIn falso: a Conta foi criada, mas o login espera a confirmação do e-mail.
+export async function signUp(
+  credentials: Credentials
+): Promise<{ ok: false } | { ok: true; signedIn: boolean }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp(credentials);
+  if (error) return { ok: false };
+  return { ok: true, signedIn: Boolean(data.session) };
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+}
+
+export async function confirmEmailCode(code: string): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) console.error("auth callback exchange failed", error);
+  return { ok: !error };
+}
