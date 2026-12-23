@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { confirmBuyIn, eliminatePlayer, addRebuy, distributePayouts } from "@/actions/participants";
 import { updateBlindStructure, updatePrizeStructure } from "@/actions/tournaments";
-import { getMesaLiveData } from "@/actions/mesa";
+import { getMesaSnapshot, getMesaVersion } from "@/actions/mesa";
 import { seedTournament, seedPlayer, seedParticipant, makeLevels } from "@/test/setup";
 
 const BOUNTY_CONFIG = {
@@ -25,7 +25,39 @@ async function setupPlaying(t: number, n: number) {
   return { players, parts };
 }
 
-describe("getMesaLiveData", () => {
+async function getMesaLiveData(tournamentId: number) {
+  const snapshot = await getMesaSnapshot(tournamentId);
+  if (!snapshot) throw new Error("torneio sem snapshot");
+  return snapshot;
+}
+
+describe("getMesaVersion", () => {
+  it("devolve a versao da mesa gravada no torneio", async () => {
+    const t = await seedTournament({ mesaVersion: 7 });
+
+    expect(await getMesaVersion(t)).toBe(7);
+  });
+
+  it("torneio inexistente devolve null", async () => {
+    expect(await getMesaVersion(999)).toBeNull();
+  });
+});
+
+describe("getMesaSnapshot", () => {
+  it("traz o torneio com a versao da mesa e o Relogio", async () => {
+    const t = await seedTournament({ mesaVersion: 3, currentBlindLevel: 2, timerRunning: true });
+
+    const snapshot = await getMesaSnapshot(t);
+
+    expect(snapshot?.tournament).toMatchObject({ id: t, mesaVersion: 3, currentBlindLevel: 2, timerRunning: true });
+  });
+
+  it("torneio inexistente devolve null", async () => {
+    expect(await getMesaSnapshot(999)).toBeNull();
+  });
+});
+
+describe("parte ao vivo do snapshot", () => {
   it("devolve participantes e resumo financeiro com Bounty coletado", async () => {
     const t = await seedTournament(BOUNTY_CONFIG);
     await setupPlaying(t, 2);

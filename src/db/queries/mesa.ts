@@ -4,7 +4,7 @@ import { getPaidPrizesByParticipant, getTournamentFinancialSummary } from "@/db/
 
 // Parte ao vivo do snapshot da mesa: o que muda a cada ação da mesa (inclusive
 // Distribuir prêmios) ou edição das estruturas de blinds e de prêmios. A página a
-// carrega dentro do snapshot e a action `getMesaLiveData` a devolve sozinha.
+// carrega dentro do snapshot e a action `getMesaSnapshot` a devolve junto com o torneio.
 export async function loadMesaLive(tournamentId: number) {
   const [blindLevels, participants, financialSummary, prizeStructure, paidPrizesByParticipant] = await Promise.all([
     getMesaLevels(tournamentId),
