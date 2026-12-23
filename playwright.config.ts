@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
-import { localSupabase } from "./e2e/support/local-supabase";
+import { E2E_PORT, localDb } from "./e2e/support/local-db";
 
 const isCI = !!process.env.CI;
 // Porta própria: um `pnpm dev` comum na 3000 aponta para produção e nunca pode
 // ser reaproveitado pelo e2e. Para reaproveitar, suba `pnpm e2e:dev`.
-const PORT = 3100;
+const PORT = E2E_PORT;
 const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
@@ -41,6 +41,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !isCI,
     timeout: 120_000,
-    env: { ...localSupabase().appEnv, NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...localDb().appEnv, NEXT_TELEMETRY_DISABLED: "1" },
   },
 });

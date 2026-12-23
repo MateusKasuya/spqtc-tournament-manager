@@ -1,15 +1,16 @@
+import { randomUUID } from "node:crypto";
 import { expect, test as setup, type Browser } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import bcrypt from "bcryptjs";
 import postgres from "postgres";
-import { localSupabase } from "./support/local-supabase";
+import { localDb } from "./support/local-db";
 import { E2E_USERS } from "./support/users";
 
 type E2EUser = (typeof E2E_USERS)[keyof typeof E2E_USERS];
 
-// Infraestrutura, não asserção: zera o Supabase local e prepara os usuários de
+// Infraestrutura, não asserção: zera o Postgres local e prepara os usuários de
 // teste. Roda uma vez por run, antes de qualquer teste (projeto "setup").
 setup("zera o banco, cria admin e jogador e salva as sessoes", async ({ browser }) => {
-  const { appEnv, serviceRoleKey } = localSupabase();
+  const { appEnv } = localDb();
   const sql = postgres(appEnv.DATABASE_URL, { max: 1, onnotice: () => {} });
   try {
     await sql`
@@ -19,26 +20,18 @@ setup("zera o banco, cria admin e jogador e salva as sessoes", async ({ browser 
           EXECUTE format('TRUNCATE TABLE public.%I RESTART IDENTITY CASCADE', r.tablename);
         END LOOP;
       END $$`;
-    await sql`DELETE FROM auth.users`;
 
-    const supabase = createClient(appEnv.NEXT_PUBLIC_SUPABASE_URL, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    for (const user of Object.values(E2E_USERS)) {
-      const { error } = await supabase.auth.admin.createUser({
-        email: user.email,
-        password: user.password,
-        email_confirm: true,
-        user_metadata: { name: user.name },
-      });
-      if (error) throw new Error(`Falha ao criar ${user.email}: ${error.message}`);
-    }
-
-    // O perfil vem do trigger on_auth_user_created; só o papel muda aqui.
-    const promoted = await sql`
-      UPDATE public.users SET role = 'admin' WHERE email = ${E2E_USERS.admin.email} RETURNING id`;
-    if (promoted.length !== 1) {
-      throw new Error("Perfil do admin nao foi criado pelo trigger on_auth_user_created.");
+    // A Conta e a credencial como o Better Auth as grava (senha em bcrypt), direto
+    // no banco: o papel Admin não se ganha pelo cadastro.
+    for (const [key, user] of Object.entries(E2E_USERS)) {
+      const id = randomUUID();
+      const role = key === "admin" ? "admin" : "player";
+      await sql`
+        INSERT INTO public.users (id, email, name, role)
+        VALUES (${id}, ${user.email}, ${user.name}, ${role})`;
+      await sql`
+        INSERT INTO public.credentials (id, user_id, account_id, provider_id, password)
+        VALUES (${randomUUID()}, ${id}, ${id}, 'credential', ${await bcrypt.hash(user.password, 10)})`;
     }
   } finally {
     await sql.end();

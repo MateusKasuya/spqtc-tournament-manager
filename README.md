@@ -20,24 +20,24 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Testes e2e (Playwright + Supabase local)
+## Testes e2e (Playwright + Postgres em Docker)
 
-Os e2e abrem o app num navegador real contra um Supabase local em Docker (ver `docs/adr/0003-e2e-contra-supabase-local.md`). Nada aponta para produção: as variáveis vêm do `supabase status`, nunca do `.env.local`, e o setup recusa rodar se a URL do banco ou da API não for local.
+Os e2e abrem o app num navegador real contra um Postgres 17 local em Docker (ver `docs/adr/0008-saida-do-supabase-para-neon-e-better-auth.md`). Nada aponta para produção: a URL do banco vem de `E2E_DATABASE_URL` (padrão `postgres://postgres:postgres@127.0.0.1:55432/postgres`), nunca do `.env.local`, e o setup recusa rodar se ela não for local. O segredo do Better Auth do e2e é um valor de teste fixo (`e2e/support/local-db.ts`).
 
-Pré-requisitos: Docker rodando e o [CLI do Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started) instalado (`brew install supabase/tap/supabase`). Na primeira vez, instale o navegador: `pnpm exec playwright install chromium`.
+Pré-requisitos: Docker rodando. Na primeira vez, instale o navegador: `pnpm exec playwright install chromium`.
 
 ```bash
-pnpm supabase:start   # sobe banco, Auth, PostgREST e Realtime (config em supabase/config.toml)
-pnpm e2e:migrate      # pnpm db:migrate contra o Supabase local, da baseline à última migration
+pnpm e2e:db:start     # sobe o Postgres 17 (e2e/docker-compose.yml, porta 55432)
+pnpm e2e:migrate      # pnpm db:migrate contra o Postgres local, da baseline à última migration
 pnpm e2e              # roda os testes; sobe o `next dev` na porta 3100 se não houver um rodando
 ```
 
-- Para não esperar o servidor a cada run, deixe `pnpm e2e:dev` rodando num terminal (`next dev` na 3100 apontado para o Supabase local); o `pnpm e2e` reaproveita. Um `pnpm dev` comum (porta 3000, `.env.local`) nunca é reaproveitado.
-- Cada run zera as tabelas `public` e os usuários do Auth e cria um admin e um jogador de teste (`e2e/support/users.ts`).
+- Para não esperar o servidor a cada run, deixe `pnpm e2e:dev` rodando num terminal (`next dev` na 3100 apontado para o Postgres local); o `pnpm e2e` reaproveita. Um `pnpm dev` comum (porta 3000, `.env.local`) nunca é reaproveitado.
+- Cada run zera as tabelas `public` e cria um admin e um jogador de teste (`e2e/support/users.ts`), com a Conta e a credencial bcrypt gravadas direto no banco.
 - Falhas guardam trace, screenshot e vídeo em `test-results/`; abra com `pnpm exec playwright show-trace <arquivo>.zip`.
-- `pnpm supabase:stop` derruba os containers. `pnpm test` (Vitest) ignora a pasta `e2e/` e não precisa de Docker.
+- `pnpm e2e:db:stop` derruba o container e apaga o volume. `pnpm test` (Vitest) ignora a pasta `e2e/` e não precisa de Docker.
 
-No CI, o job `e2e` faz o mesmo com `next build` + `next start` e sobe o relatório como artefato quando algo falha. Lá as migrations entram pelo `pnpm e2e:migrate:deploy`, que roda o `pnpm db:migrate:deploy` do deploy de Production (ADR 0004) contra o Supabase local; localmente ele também funciona no lugar do `pnpm e2e:migrate`.
+No CI, o job `e2e` sobe o mesmo Postgres 17 como serviço, faz o resto com `next build` + `next start` e sobe o relatório como artefato quando algo falha. Lá as migrations entram pelo `pnpm e2e:migrate:deploy`, que roda o `pnpm db:migrate:deploy` do deploy de Production (ADR 0004) contra o Postgres local; localmente ele também funciona no lugar do `pnpm e2e:migrate`.
 
 ## Learn More
 

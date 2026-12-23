@@ -51,3 +51,4 @@ next-env.d.ts
 
 # retrospectiva da temporada (dinheiro por jogador; repo publico)
 /retrospectiva/
+!.env.example
