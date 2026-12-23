@@ -67,9 +67,11 @@ const changePasswordSchema = z.object({
 });
 
 // Minha conta: a Conta logada (Admin ou Comum) troca a própria senha.
-export async function changeOwnPassword(formData: FormData) {
+export async function changeOwnPassword(
+  formData: FormData
+): Promise<{ error: string } | { success: string }> {
   const auth = await requireLogin();
-  if ("error" in auth) return auth;
+  if (auth.error) return { error: auth.error };
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),

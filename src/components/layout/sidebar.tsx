@@ -8,7 +8,7 @@ import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { logout } from "@/actions/auth";
-import { LogOut } from "lucide-react";
+import { LogOut, UserCog } from "lucide-react";
 
 interface SidebarProps {
   user: {
@@ -65,6 +65,18 @@ export function Sidebar({ user }: SidebarProps) {
             <p className="text-xs text-muted-foreground capitalize">{user?.role ?? "player"}</p>
           </div>
         </div>
+        <Link
+          href="/minha-conta"
+          className={cn(
+            "mb-1 flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors",
+            pathname === "/minha-conta"
+              ? "bg-accent text-accent-foreground"
+              : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          )}
+        >
+          <UserCog className="h-4 w-4" />
+          Minha conta
+        </Link>
         <form action={logout}>
           <Button type="submit" variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground">
             <LogOut className="h-4 w-4" />
