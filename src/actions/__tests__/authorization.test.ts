@@ -92,6 +92,8 @@ const ADMIN_ACTIONS: Record<string, { module: object; actions: Record<string, Ad
       createPlayer: () => playerActions.createPlayer(form({ name: "Novo" })),
       updatePlayer: (f) => playerActions.updatePlayer(f.player, form({ name: "Outro" })),
       deletePlayer: (f) => playerActions.deletePlayer(f.player),
+      // A Conta do setup não tem senha: se passasse, a credencial nova apareceria no dump.
+      generateTemporaryPassword: () => playerActions.generateTemporaryPassword(TEST_USER_ID),
     },
   },
   "blind-templates": {
@@ -121,6 +123,8 @@ const MUTABLE_TABLES = [
   schema.blindTemplates,
   schema.prizeTemplates,
   schema.badges,
+  schema.credentials,
+  schema.sessions,
 ];
 
 async function dumpDb() {
