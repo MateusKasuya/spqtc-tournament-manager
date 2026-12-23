@@ -81,7 +81,7 @@ export async function deletePlayer(id: number) {
 // repassar; não é gravada em claro e não precisa ser trocada.
 export async function generateTemporaryPassword(accountId: string) {
   const auth = await requireAdmin();
-  if ("error" in auth) return auth;
+  if ("error" in auth) return { error: auth.error };
 
   const parsed = z.guid("Conta invalida").safeParse(accountId);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
