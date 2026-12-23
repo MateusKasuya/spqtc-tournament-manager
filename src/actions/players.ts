@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import { players, participants } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 
 function isUniqueViolation(e: unknown): boolean {
@@ -27,6 +27,7 @@ export async function createPlayer(formData: FormData) {
   }
 
   revalidatePath("/jogadores");
+  revalidateTag("players", { expire: 0 });
   return { success: true };
 }
 
@@ -47,6 +48,7 @@ export async function updatePlayer(id: number, formData: FormData) {
   }
 
   revalidatePath("/jogadores");
+  revalidateTag("players", { expire: 0 });
   return { success: true };
 }
 
@@ -72,5 +74,6 @@ export async function deletePlayer(id: number) {
   }
 
   revalidatePath("/jogadores");
+  revalidateTag("players", { expire: 0 });
   return { success: true };
 }
