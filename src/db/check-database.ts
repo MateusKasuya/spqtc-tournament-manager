@@ -1,7 +1,7 @@
 /**
  * Conferência do banco: compara o banco com o que o repo espera, só em leitura
- * (migrations do journal, RLS e policies de public, publicação do Realtime e o
- * trigger de auth.users). Recebe a conexão Drizzle de qualquer driver
+ * (migrations do journal, RLS e policies de public e o trigger de auth.users; a
+ * publicação do Realtime só é reportada, a Mesa ao vivo não a usa mais). Recebe a conexão Drizzle de qualquer driver
  * (postgres-js no `pnpm db:check`, pglite nos testes).
  *
  * Modos:
@@ -14,8 +14,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-// relativo, e não @/, porque o `pnpm db:check` roda este módulo pelo tsx
-import { MESA_REALTIME_TABLES } from "../lib/mesa-realtime";
 
 export const MIGRATIONS_FOLDER = "drizzle/migrations";
 const PUBLICATION = "supabase_realtime";
@@ -186,14 +184,6 @@ function findDrift(mode: CheckMode, journal: JournalEntry[], facts: DbFacts): st
     drift.push(`tabela public.${table.name} sem RLS`);
   }
 
-  if (facts.publicationTables) {
-    for (const table of MESA_REALTIME_TABLES) {
-      if (!facts.publicationTables.includes(table)) {
-        drift.push(`tabela ${table} fora da publicacao ${PUBLICATION}`);
-      }
-    }
-  }
-
   if (facts.authUserTriggers) {
     const trigger = facts.authUserTriggers.find((t) => t.name === AUTH_USER_TRIGGER);
     if (!trigger) drift.push(`trigger ${AUTH_USER_TRIGGER} ausente em auth.users`);
@@ -238,11 +228,9 @@ function formatReport(mode: CheckMode, journal: JournalEntry[], facts: DbFacts, 
 
   lines.push("");
   if (facts.publicationTables) {
-    lines.push(`Publicacao ${PUBLICATION}: ${facts.publicationTables.join(", ") || "(vazia)"}`);
-    for (const table of MESA_REALTIME_TABLES) {
-      const ok = facts.publicationTables.includes(table);
-      lines.push(`  ${ok ? "presente" : "FALTANDO"}  ${table} (Mesa ao vivo)`);
-    }
+    lines.push(
+      `Publicacao ${PUBLICATION} (so reportada): ${facts.publicationTables.join(", ") || "(vazia)"}`
+    );
   } else {
     lines.push(`Publicacao ${PUBLICATION}: nao existe (banco fora do Supabase), nao checada`);
   }

@@ -10,9 +10,8 @@ import { supabaseLikePg } from "@/test/supabase-like";
 
 // A conferência do banco roda sobre pglite "parecido com Supabase", com as
 // migrations aplicadas pelo migrator do drizzle (que grava a tabela de controle
-// drizzle.__drizzle_migrations, como o `pnpm db:migrate`). O pglite aceita a
-// publicação supabase_realtime e o trigger em auth.users, então esses itens são
-// conferidos de verdade aqui, e não só reportados.
+// drizzle.__drizzle_migrations, como o `pnpm db:migrate`). O pglite aceita o
+// trigger em auth.users, então ele é conferido de verdade aqui, e não só reportado.
 const migrationsFolder = fileURLToPath(new URL("../../../drizzle/migrations", import.meta.url));
 const journal = readJournal(migrationsFolder);
 const last = journal[journal.length - 1];
@@ -92,14 +91,16 @@ describe("conferência do banco", () => {
       expect(report).toContain("  SEM RLS  seasons");
     });
 
-    it("tabela da Mesa ao vivo fora da publicação é drift", async () => {
+    it("a publicação do Realtime não é exigida: tabela fora dela só aparece no relatório", async () => {
       const { pg, db } = await supabaseDb();
       await pg.exec(`ALTER PUBLICATION supabase_realtime DROP TABLE public.prize_structures`);
 
       const { drift, report } = await checkDatabase(db, { mode, journal });
 
-      expect(drift).toEqual(["tabela prize_structures fora da publicacao supabase_realtime"]);
-      expect(report).toContain("  FALTANDO  prize_structures (Mesa ao vivo)");
+      expect(drift).toEqual([]);
+      expect(report).toContain(
+        "Publicacao supabase_realtime (so reportada): blind_structures, participants, tournaments"
+      );
     });
 
     it("trigger on_auth_user_created ausente ou desativado é drift", async () => {
