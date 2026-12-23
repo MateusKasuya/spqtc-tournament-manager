@@ -43,19 +43,14 @@ export async function signup(formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  const result = await signUp(parsed.data);
+  const { ok } = await signUp(parsed.data);
 
-  if (!result.ok) {
+  if (!ok) {
     return { error: "Não foi possível criar a conta" };
   }
 
-  // Se há sessão, o usuário já está logado (confirmação de email desativada)
-  if (result.signedIn) {
-    redirect("/dashboard");
-  }
-
-  // Confirmação de email ativada — avisar o usuário
-  return { success: true };
+  // Sem confirmação de e-mail: a Conta já entra.
+  redirect("/dashboard");
 }
 
 export async function logout() {

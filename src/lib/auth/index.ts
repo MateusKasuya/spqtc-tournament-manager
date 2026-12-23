@@ -1,12 +1,12 @@
 import { cache } from "react";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { createClient } from "@/lib/supabase/server";
+import { cookies, headers } from "next/headers";
+import { APIError } from "better-auth/api";
+import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
+import { auth } from "./better-auth";
 
 // Único ponto de autenticação do app (ADR 0008): sessão atual, exigir login e
-// exigir Admin. Por dentro a sessão ainda é do Supabase; o perfil e o papel vêm
-// do banco pelo Drizzle.
+// exigir Admin, e entrar, cadastrar e sair. Por dentro é o Better Auth; a sessão
+// vem do cookie de cache (5 min) e só então do banco.
 
 export type Account = {
   id: string;
@@ -14,21 +14,11 @@ export type Account = {
   name: string;
 };
 
-async function getSessionUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  return data?.claims?.sub ?? null;
-}
-
 export const getAccount = cache(async (): Promise<Account | null> => {
-  const userId = await getSessionUserId();
-  if (!userId) return null;
-
-  const [account] = await db
-    .select({ id: users.id, role: users.role, name: users.name })
-    .from(users)
-    .where(eq(users.id, userId));
-  return account ?? null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const { id, role, name } = session.user;
+  return { id, role: role === "admin" ? "admin" : "player", name };
 });
 
 export async function requireLogin() {
@@ -46,30 +36,47 @@ export async function requireAdmin() {
 
 type Credentials = { email: string; password: string };
 
-export async function signIn(credentials: Credentials): Promise<{ ok: boolean }> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(credentials);
-  return { ok: !error };
+// Leva ao navegador os cookies de sessão que o Better Auth devolveu. Só funciona
+// numa action (ou route handler); quem chama é signIn, signUp e signOut.
+async function writeSessionCookies(responseHeaders: Headers) {
+  const setCookie = responseHeaders.get("set-cookie");
+  if (!setCookie) return;
+  const store = await cookies();
+  for (const [name, attributes] of parseSetCookieHeader(setCookie)) {
+    store.set(name, attributes.value, toCookieOptions(attributes));
+  }
 }
 
-// signedIn falso: a Conta foi criada, mas o login espera a confirmação do e-mail.
-export async function signUp(
-  credentials: Credentials
-): Promise<{ ok: false } | { ok: true; signedIn: boolean }> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp(credentials);
-  if (error) return { ok: false };
-  return { ok: true, signedIn: Boolean(data.session) };
+// Recusa esperada do Better Auth (senha errada, e-mail já usado) vira { ok: false };
+// o resto é falha de verdade e sobe.
+async function attempt(call: () => Promise<{ headers: Headers }>): Promise<{ ok: boolean }> {
+  try {
+    const { headers: responseHeaders } = await call();
+    await writeSessionCookies(responseHeaders);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof APIError) return { ok: false };
+    throw error;
+  }
+}
+
+export async function signIn({ email, password }: Credentials) {
+  return attempt(async () =>
+    auth.api.signInEmail({ body: { email, password }, headers: await headers(), returnHeaders: true })
+  );
+}
+
+// A Conta nasce Comum, com o nome igual à parte do e-mail antes do @, e já entra.
+export async function signUp({ email, password }: Credentials) {
+  return attempt(async () =>
+    auth.api.signUpEmail({
+      body: { email, password, name: email.split("@")[0] },
+      headers: await headers(),
+      returnHeaders: true,
+    })
+  );
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-}
-
-export async function confirmEmailCode(code: string): Promise<{ ok: boolean }> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) console.error("auth callback exchange failed", error);
-  return { ok: !error };
+  await attempt(async () => auth.api.signOut({ headers: await headers(), returnHeaders: true }));
 }

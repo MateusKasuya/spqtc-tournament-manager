@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { refreshSession } from "@/lib/auth/proxy";
 
-const publicRoutes = ["/login", "/cadastro", "/api/auth/callback"];
+const publicRoutes = ["/login", "/cadastro"];
 
 export async function proxy(request: NextRequest) {
   const { response, signedIn } = await refreshSession(request);
