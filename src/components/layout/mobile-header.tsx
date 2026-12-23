@@ -12,7 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logout } from "@/actions/auth";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, UserCog } from "lucide-react";
 
 interface MobileHeaderProps {
   user: {
@@ -44,6 +45,13 @@ export function MobileHeader({ user }: MobileHeaderProps) {
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
+          <DropdownMenuItem
+            render={<Link href="/minha-conta" />}
+            className="flex items-center gap-2 text-sm"
+          >
+            <UserCog className="h-4 w-4" />
+            Minha conta
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => logout()}
             className="flex items-center gap-2 text-sm"

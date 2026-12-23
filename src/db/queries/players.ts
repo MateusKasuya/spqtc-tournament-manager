@@ -25,3 +25,17 @@ export async function getPlayerById(id: number) {
     .where(eq(players.id, id));
   return player ?? null;
 }
+
+// Só a tela de jogadores (Admin): com a Conta ligada, para a Senha temporária.
+// Sem cache, para o vínculo com a Conta nunca vir velho.
+export async function getAllPlayersWithAccount() {
+  return db
+    .select({
+      id: players.id,
+      name: players.name,
+      nickname: players.nickname,
+      accountId: players.userId,
+    })
+    .from(players)
+    .orderBy(asc(players.name));
+}
