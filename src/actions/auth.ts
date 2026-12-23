@@ -1,12 +1,15 @@
 "use server";
 
-import { signIn, signOut, signUp } from "@/lib/auth";
+import { changePassword, requireLogin, signIn, signOut, signUp } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+// Mesma regra de senha no login, no cadastro e na troca em Minha conta.
+const passwordSchema = z.string().min(6, "Senha deve ter pelo menos 6 caracteres");
+
 const loginSchema = z.object({
   email: z.string().email("Email invalido"),
-  password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+  password: passwordSchema,
 });
 
 export async function login(formData: FormData) {
@@ -30,7 +33,7 @@ export async function login(formData: FormData) {
 
 const signupSchema = z.object({
   email: z.string().email("Email invalido"),
-  password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+  password: passwordSchema,
 });
 
 export async function signup(formData: FormData) {
@@ -56,4 +59,32 @@ export async function signup(formData: FormData) {
 export async function logout() {
   await signOut();
   redirect("/login");
+}
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Informe a senha atual"),
+  newPassword: passwordSchema,
+});
+
+// Minha conta: a Conta logada (Admin ou Comum) troca a própria senha.
+export async function changeOwnPassword(formData: FormData) {
+  const auth = await requireLogin();
+  if ("error" in auth) return auth;
+
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
+    newPassword: formData.get("newPassword"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+
+  const { ok } = await changePassword(parsed.data);
+
+  if (!ok) {
+    return { error: "Senha atual incorreta" };
+  }
+
+  return { success: "Senha alterada" };
 }

@@ -80,3 +80,21 @@ export async function signUp({ email, password }: Credentials) {
 export async function signOut() {
   await attempt(async () => auth.api.signOut({ headers: await headers(), returnHeaders: true }));
 }
+
+// Troca a senha da Conta da sessão atual, conferindo a senha atual. Senha atual
+// errada (ou sem sessão) vira { ok: false } e nada muda.
+export async function changePassword({
+  currentPassword,
+  newPassword,
+}: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  return attempt(async () =>
+    auth.api.changePassword({
+      body: { currentPassword, newPassword },
+      headers: await headers(),
+      returnHeaders: true,
+    })
+  );
+}
