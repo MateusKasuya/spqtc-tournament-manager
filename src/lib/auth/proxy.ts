@@ -20,7 +20,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 }
 
 // As páginas (RSC) não gravam cookie, então a renovação da sessão acontece aqui.
-// signedIn null: a sessão não foi conferida a tempo; a página decide sozinha.
+// signedIn null: não conferida a tempo; a página decide pelo getAccount.
 export async function refreshSession(
   request: NextRequest,
   { timeoutMs = SESSION_TIMEOUT_MS }: { timeoutMs?: number } = {}

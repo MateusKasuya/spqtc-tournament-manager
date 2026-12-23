@@ -1,9 +1,5 @@
-// Importação das Contas do Supabase (#197, ADR 0008), feita uma vez na virada.
-// Lê auth.users do Supabase (id, e-mail e hash bcrypt) numa transação read only
-// e grava a credencial de e-mail e senha de cada Conta de `users` com o mesmo id,
-// no formato do Better Auth (src/lib/auth): todos entram com a senha de antes.
-// Idempotente: Conta que já tem credencial fica como está, então rodar de novo
-// não duplica nem desfaz uma senha trocada depois da virada.
+// Idempotente: Conta que já tem credencial fica como está, para rodar de novo não
+// desfazer uma senha trocada depois da virada (#197).
 
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -16,13 +12,10 @@ export type ImportConnection = PgDatabase<PgQueryResultHKT, any>;
 type SupabaseUser = { id: string; email: string | null; encrypted_password: string | null };
 
 export type ImportResult = {
-  // Credenciais gravadas nesta rodada.
   imported: number;
-  // Contas que já tinham credencial (rodada anterior ou senha trocada no app).
   alreadyImported: number;
-  // Ids de auth.users sem Conta em `users` com o mesmo id.
+  // ids de auth.users sem Conta em `users` com o mesmo id
   unmatched: string[];
-  // Ids de auth.users sem hash de senha (nada a importar).
   withoutPassword: string[];
 };
 

@@ -6,8 +6,6 @@ import { auth } from "./better-auth";
 
 export { setTemporaryPassword } from "./temporary-password";
 
-// Único ponto de autenticação do app (ADR 0008), com o Better Auth por dentro.
-
 export type Account = {
   id: string;
   role: "admin" | "player";
@@ -48,8 +46,7 @@ export async function requireAdmin(): Promise<Gate> {
 
 type Credentials = { email: string; password: string };
 
-// Leva ao navegador os cookies de sessão que o Better Auth devolveu. Só funciona
-// numa action (ou route handler); quem chama é signIn, signUp e signOut.
+// Só funciona numa action (ou route handler).
 async function writeSessionCookies(responseHeaders: Headers) {
   const setCookie = responseHeaders.get("set-cookie");
   if (!setCookie) return;
@@ -59,8 +56,6 @@ async function writeSessionCookies(responseHeaders: Headers) {
   }
 }
 
-// Recusa esperada do Better Auth (senha errada, e-mail já usado) vira ok: false;
-// o resto é falha de verdade e sobe.
 async function attempt(
   call: () => Promise<{ headers: Headers }>
 ): Promise<{ ok: true } | { ok: false; code?: string }> {
@@ -81,7 +76,6 @@ export async function signIn({ email, password }: Credentials): Promise<{ ok: bo
   return { ok };
 }
 
-// A Conta nasce Comum, com o nome igual à parte do e-mail antes do @, e já entra.
 export async function signUp({
   email,
   password,
@@ -101,8 +95,6 @@ export async function signOut() {
   await attempt(async () => auth.api.signOut({ headers: await headers(), returnHeaders: true }));
 }
 
-// Senha atual errada (ou sem sessão) vira { ok: false } e nada muda. As outras
-// sessões da Conta são encerradas; a atual segue com o cookie novo.
 export async function changePassword({
   currentPassword,
   newPassword,

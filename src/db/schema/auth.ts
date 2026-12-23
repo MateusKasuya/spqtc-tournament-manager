@@ -1,9 +1,6 @@
 import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
-// Tabelas do Better Auth (src/lib/auth), além da de Contas (`users`).
-
-// Sessões abertas: o cookie de sessão guarda o `token`.
 export const sessions = pgTable("sessions", {
   id: uuid("id").primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
@@ -15,9 +12,8 @@ export const sessions = pgTable("sessions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("sessions_user_idx").on(table.userId)]);
 
-// Credenciais de login. Só e-mail e senha: `providerId` "credential", `accountId`
-// igual ao id da Conta e `password` com o hash bcrypt. As colunas de OAuth existem
-// porque o Better Auth as exige no modelo, mas ficam vazias.
+// Só e-mail e senha (`providerId` "credential"); as colunas de OAuth ficam vazias,
+// mas o Better Auth as exige no modelo.
 export const credentials = pgTable("credentials", {
   id: uuid("id").primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
@@ -34,8 +30,7 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("credentials_user_idx").on(table.userId)]);
 
-// Tokens de verificação do Better Auth (confirmação de e-mail, troca de senha por
-// e-mail). O app não usa nenhum deles, mas o Better Auth exige a tabela.
+// O app não usa verificação por e-mail, mas o Better Auth exige a tabela.
 export const verifications = pgTable("verifications", {
   id: uuid("id").primaryKey(),
   identifier: text("identifier").notNull(),
