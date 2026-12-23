@@ -36,6 +36,9 @@ export const tournaments = pgTable("tournaments", {
   breakActive: boolean("break_active").notNull().default(false),
   levelRemainingSecs: integer("level_remaining_secs"),
   breakTotalSecs: integer("break_total_secs"),
+  // Versão da Mesa ao vivo: um gatilho no banco a aumenta a cada mudança no torneio,
+  // nos participantes e nas estruturas de blinds e de prêmios (migration mesa_version).
+  mesaVersion: integer("mesa_version").notNull().default(0),
   createdBy: uuid("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

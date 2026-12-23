@@ -114,6 +114,7 @@ CREATE TABLE "tournaments" (
 	"break_active" boolean DEFAULT false NOT NULL,
 	"level_remaining_secs" integer,
 	"break_total_secs" integer,
+	"mesa_version" integer DEFAULT 0 NOT NULL,
 	"created_by" uuid NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
